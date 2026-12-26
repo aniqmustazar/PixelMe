@@ -11,6 +11,9 @@
     "hantar": ["....W....","...WWW...","..WWWWW..",".WWWWWWW.","WWWWWWWWW","...WWW...","...WWW...","...WWW...","...WWW..."],
     "buka": ["......BBBBB","KKKKK...BBB","KWWW...BB.B","KWW...BB..B","KW...BB....","KW..BB..WK.","KW.....WWK.","KWW...WWWK.","KWWWWWWWWK.","KSSSSSSSSK.","KKKKKKKKKK."],
     "segar": ["...BBBB..B.",".BBB..BBBB.",".BB....BBB.","BB....BBBB.","BB.........","BB.........","BB.......BB",".BB.....BB.",".BBB...BBB.","...BBBBB...","..........."],
+    "bahasa": ["...KKKKK...",".KKAGGAAKK.",".KAGGGGABK.","KAGGGGABGGK","KBGGGABBGGK","KBBGGBBBBGK","KBBBGGBBBBK","KBBBGGGBBDK",".KBBGGBBDK.",".KKBGBDDKK.","...KKKKK..."],
+    "lorong": ["..KKKKK..",".KJJJJJK.","KJSSSSSSK","KJSSSSSSK","KSSSSSSSK","KSSSSSSSK","KSSSSSSSK",".KSSSSSK.","..KKKKK.."],
+    "tombol": ["..KKKKK..",".KAAAAAK.","KABBBBBDK","KABBBBBDK","KABBBBBDK","KABBBBBDK","KBBBBBBDK",".KDDDDDK.","..KKKKK.."],
     "medan": [".KKKKKKK.","KSSSSSSSK","KSWWWWWWK","KSWWWWWWK","KSWWWWWWK","KSWWWWWWK","KSWWWWWWK","KSWWWWWWK",".KKKKKKK."]
   }
 }

@@ -40,7 +40,7 @@ test('tetapan: lalai, simpan, dan fail rosak', () => {
   const d = mkdtempSync(join(tmpdir(), 'pixelme-'));
   try {
     const t = bacaTetapan(d); assert.deepEqual([t.saiz, t.kedudukan, t.munculSendiri, Object.values(t.notifikasi).every(Boolean)], ['S', null, true, true]);
-    t.saiz = 'B'; t.kedudukan = { x: 5, y: -6 }; t.notifikasi.siap = false; t.munculSendiri = false; simpanTetapan(d, t); assert.deepEqual(bacaTetapan(d), t);
+    t.bahasa = { kod: 'en', pada: 5 }; t.saiz = 'B'; t.kedudukan = { x: 5, y: -6 }; t.notifikasi.siap = false; t.munculSendiri = false; simpanTetapan(d, t); assert.deepEqual(bacaTetapan(d), t);
     writeFileSync(join(d, 'tetapan.json'), '{rosak'); assert.equal(bacaTetapan(d).saiz, 'S');
     writeFileSync(join(d, 'tetapan.json'), '{"saiz":"Z","kedudukan":{"x":"a"},"notifikasi":null}'); assert.deepEqual([bacaTetapan(d).saiz, bacaTetapan(d).kedudukan], ['S', null]);
   } finally { rmSync(d, { recursive: true }); }

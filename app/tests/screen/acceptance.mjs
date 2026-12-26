@@ -12,10 +12,10 @@ if (mod !== 'skala') {
   mulaDi(700, 520); let a = avatar(5); const l = await latar('#6F7FA8', a.x - 450, a.y - 1000, 1700, 1700, a.hwnd);
   const js = await halaman('avatar'); await js("window.F=null;pixelme.terima('avatar:bingkai',d=>{window.F=d});1");
   sim('tiga'); await jeda(1700); const bubble = await halaman('bubble'), b = (await teks(bubble)).join('|');
-  semak('tiga sesi: bubble Allow di depan, lencana 3', b.includes('Perlukan Allow') && b.includes('Codex nak jalankan arahan: npm install') && /(^|\|)3(\||$)/.test(b), b);
+  semak('tiga sesi: bubble Allow di depan, lencana 3', b.includes('Perlukan kebenaran') && b.includes('Codex nak jalankan arahan: npm install') && /(^|\|)3(\||$)/.test(b), b);
   semak('tiga sesi: animasi berdiri menunggu user, bukan kerja', ['berdiri', 'jam'].includes((await js('F')).nama), (await js('F')).nama);
   await js("pixelme.hantar('panel:aksi',{jenis:'senarai'});1"); await jeda(900); const p = (await teks(await halaman('panel'))).join('|');
-  semak('tiga sesi: senarai lengkap, perlu user di atas', p.startsWith('Belum selesai (3)|Pasang pakej npm|Codex · tunggu Allow') && p.includes('Baiki borang log masuk|Claude Code · sedang buat') && p.includes('Ringkaskan nota minggu 10|ChatGPT · sedang fikir'), p);
+  semak('tiga sesi: senarai lengkap, perlu user di atas', p.startsWith('Belum selesai (3)|Pasang pakej npm|Codex · tunggu kebenaran') && p.includes('Baiki borang log masuk|Claude Code · sedang buat') && p.includes('Ringkaskan nota minggu 10|ChatGPT · sedang fikir'), p);
   alat('tangkap', a.x - 100, a.y - 640, 1000, 1100, `${akar}/private/evidence/fasa9-tiga-sesi.png`);
   await js("pixelme.hantar('panel:tutup');1"); l.tutup();
 

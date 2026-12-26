@@ -26,11 +26,11 @@ function bubble(b: Omit<PaparBubble, 'id' | 'mini'> | null, x: number, y: number
 function panel(d: DataPanel, x: number, y: number): void { p.asal = { x: x * Z, y: y * Z }; lukisPanel(p, d, tiada); p.asal = { x: 0, y: 0 }; }
 
 avatar('solo', 'berdiri', 0, 14, 103); bubble({ jenis: 'siap', tajuk: 'Siap!', isi: 'Borang log masuk dah dibaiki dan 12 ujian lulus.', sumber: 'Claude Code · projek-web · 4 min' }, 14, 103, 2);
-avatar('solo', 'berdiri', 2, 178, 103); bubble({ jenis: 'kebenaran', tajuk: 'Perlukan Allow', isi: 'Claude Code nak jalankan arahan: npm install', sumber: 'projek-web · klik Allow di terminal' }, 178, 103, 1);
+avatar('solo', 'berdiri', 2, 178, 103); bubble({ jenis: 'kebenaran', tajuk: 'Perlukan kebenaran', isi: 'Claude Code nak jalankan arahan: npm install', sumber: 'projek-web · luluskan di terminal' }, 178, 103, 1);
 avatar('couple', 'berdiri', 0, 342, 103); bubble({ jenis: 'jawapan', tajuk: 'Perlukan jawapan', isi: 'Codex tanya: nak guna tema cerah atau gelap?', sumber: 'Codex · portfolio' }, 342, 103, 3, { mod: 'couple' });
 avatar('solo', 'berdiri', 1, 502, 103); bubble({ jenis: 'siap', tajuk: 'Siap!', isi: '', sumber: '' }, 502, 103, 0, { mini: true });
 panel({ jenis: 'senarai', senarai: { jumlah: 3, baris: [
-  { ikon: 'kerja', tajuk: 'Baiki borang log masuk', keterangan: 'Claude Code · sedang buat · 4 min' }, { ikon: 'kebenaran', tajuk: 'Pasang pakej npm', keterangan: 'Codex · tunggu Allow' }, { ikon: 'fikir', tajuk: 'Ringkaskan nota minggu 10', keterangan: 'ChatGPT · sedang fikir' }] } }, 12, 228);
+  { ikon: 'kerja', tajuk: 'Baiki borang log masuk', keterangan: 'Claude Code · sedang buat · 4 min' }, { ikon: 'kebenaran', tajuk: 'Pasang pakej npm', keterangan: 'Codex · tunggu kebenaran' }, { ikon: 'fikir', tajuk: 'Ringkaskan nota minggu 10', keterangan: 'ChatGPT · sedang fikir' }] } }, 12, 228);
 panel({ jenis: 'senarai', senarai: { jumlah: 0, baris: [] } }, 12, 326);
 panel({ jenis: 'menu', mod: 'solo', saiz: 'S' }, 164, 228);
 panel({ jenis: 'tetapan', tetapan: { munculSendiri: true, notifikasi: { ...Object.fromEntries(SUIS.map((s) => [s, true])), chatgpt: false } as Notifikasi } }, 306, 228);

@@ -1,5 +1,6 @@
 // Bentuk mesej antara laptop dan telefon. Kedua-dua hujung menyemak semula apa yang diterima dan membuang yang lain.
 import type { App, BarisSenarai, Keadaan, Mod } from '../types.ts';
+import { semakBahasa, type PilihanBahasa } from '../language.ts';
 
 export const JENIS_KAD = ['kebenaran', 'jawapan', 'plan', 'siap', 'ralat', 'kerja', 'fikir'] as const;
 export type JenisKad = (typeof JENIS_KAD)[number];
@@ -15,7 +16,7 @@ export interface SesiTelefon { id: string; app: App; tempat: string; projek: str
 export interface Balasan { masa: number; teks: string }
 /** Lama ke baru. */
 export interface MesejBalasan { v: 1; t: 'balasan'; masa: number; id: string; senarai: Balasan[] }
-export interface MesejKeadaan { v: 1; t: 'keadaan'; masa: number; mod: Mod; k: Keadaan; kad: KadTelefon[]; senarai: { jumlah: number; baris: BarisSenarai[] }; kunciPush: string; /** Tiada: laptop versi lama. */ sesi?: SesiTelefon[] }
+export interface MesejKeadaan { v: 1; t: 'keadaan'; masa: number; mod: Mod; k: Keadaan; kad: KadTelefon[]; senarai: { jumlah: number; baris: BarisSenarai[] }; kunciPush: string; /** Tiada: laptop versi lama. */ sesi?: SesiTelefon[]; bahasa?: PilihanBahasa }
 export type Sebab = 'dihantar' | 'dah_dijawab' | 'laptop' | 'salah';
 export interface MesejHasil { v: 1; t: 'hasil'; masa: number; id: string; sebab: Sebab }
 export interface MesejRahsia { v: 1; t: 'rahsia'; masa: number; rahsia: string }
@@ -32,11 +33,13 @@ export interface MesejHai { v: 1; t: 'hai'; masa: number; langganan: Langganan |
 export interface MesejJawab { v: 1; t: 'jawab'; masa: number; id: string; buat: 'allow' | 'tak' | 'teks' | 'pilih'; teks: string; pilih: (number[] | string)[] }
 /** Minta jawapan lama satu sesi. */
 export interface MesejBaca { v: 1; t: 'baca'; masa: number; id: string }
+/** User menukar suis bahasa pada telefon. */
+export interface MesejBahasa { v: 1; t: 'bahasa'; masa: number; bahasa: PilihanBahasa }
 /** Minta laptop melukis kod Mermaid. `id` dipilih oleh telefon. */
 export interface MintaRajah { v: 1; t: 'rajah'; masa: number; id: string; kod: string }
 /** Minta fail gambar yang disebut dalam jawapan sesi `sesi`. `jalan` tepat seperti yang ditulis oleh AI. */
 export interface MintaGambar { v: 1; t: 'gambar'; masa: number; id: string; sesi: string; jalan: string }
-export type KeLaptop = MesejHai | MesejBaca | MintaRajah | MintaGambar | { v: 1; t: 'rahsia_ok'; masa: number } | MesejJawab;
+export type KeLaptop = MesejHai | MesejBaca | MesejBahasa | MintaRajah | MintaGambar | { v: 1; t: 'rahsia_ok'; masa: number } | MesejJawab;
 
 export const HAD_TEKS = 2000, HAD_ARAHAN = 20_000;
 const objek = (j: unknown): j is Record<string, unknown> => !!j && typeof j === 'object' && !Array.isArray(j);
@@ -51,6 +54,7 @@ export function semakKeLaptop(j: unknown): KeLaptop | null {
   if (!objek(j) || j['v'] !== 1 || !Number.isFinite(j['masa'])) return null;
   const masa = j['masa'] as number, t = j['t'];
   if (t === 'rahsia_ok') return { v: 1, t, masa };
+  if (t === 'bahasa') { const bahasa = semakBahasa(j['bahasa']); return bahasa && { v: 1, t, masa, bahasa }; }
   if (t === 'hai') {
     const l = j['langganan'];
     return { v: 1, t, masa, langganan: objek(l) && [l['endpoint'], l['p256dh'], l['auth']].every((x) => typeof x === 'string' && x.length < 1000) ? { endpoint: l['endpoint'] as string, p256dh: l['p256dh'] as string, auth: l['auth'] as string } : null };

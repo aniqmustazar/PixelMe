@@ -10,6 +10,7 @@ import type { DataWidget } from '../phone/widget.ts';
 import { buka, idBaru, kunci, rahsiaBaru, rahsiaSah, token, tutup } from '../phone/crypto.ts';
 import { Jambatan } from './bridge.ts';
 import { tulisAtom } from './settings.ts';
+import { T, type PilihanBahasa } from '../language.ts';
 import { langgananSah, tolak, vapidBaru, type HasilTolak, type KunciVapid } from './web-push.ts';
 import { butiran, jenisKad, soalan, type Permintaan, type Tunggu } from './pending-requests.ts';
 
@@ -20,6 +21,7 @@ export interface OpsyenTelefon {
   dir: string; sulit: { tutup(s: string): string; buka(s: string): string };
   otak: Otak; tunggu: Tunggu; mod: () => Mod; notifikasi: () => Notifikasi; terima: (p: Peristiwa) => void;
   lukis: (k: SaizWidget, d: DataWidget) => Promise<Pick<MesejWidget, 'png' | 'putus' | 'kotak'>>; rajah: (kod: string) => Promise<Hasil>; gambar: (jalan: string, folder: string) => Promise<Hasil>;
+  bahasa: { baca: () => PilihanBahasa; tukar: (b: PilihanBahasa) => void };
   berubah: () => void; log: (s: string) => void; ambil?: typeof fetch;
 }
 export type PaparanTelefon = { cara: 'tiada' } | { cara: 'qr'; pautan: string } | { cara: 'disambung'; dilihat: number; adaNotis: boolean };
@@ -100,6 +102,7 @@ export class Telefon {
     if (m.t === 'baca') { const x = [...this.balasan.values()].find((b) => b.id === m.id); return this.hantar({ v: 1, t: 'balasan', masa: Date.now(), id: m.id, senarai: (x?.senarai ?? []).map(({ masa, teks }) => ({ masa, teks })) }); }
     if (m.t === 'rajah' || m.t === 'gambar') { const { id, t } = m; return void (m.t === 'rajah' ? this.o.rajah(m.kod) : this.gambar(m.sesi, m.jalan)).catch(() => { this.o.log(`telefon: ${t} gagal`); return { png: '', w: 0, h: 0 }; }).then((g) => this.hantar({ v: 1, t: 'rajah', masa: Date.now(), id, ...g })); }
     if (m.t === 'jawab') this.hantar(this.jawab(m)); else this.kunciAkhir = '';
+    if (m.t === 'bahasa') this.o.bahasa.tukar(m.bahasa);
     this.kemaskini(Date.now()); this.o.berubah();
   }
   private hantar(m: KeTelefon, r = this.s?.rahsia): void { if (r) this.jambatan?.hantar({ t: 'sulit', d: tutup(m, kunci(r, 'ke-telefon')) }); }
@@ -137,7 +140,7 @@ export class Telefon {
         jawapan = jenis === 'siap' && akhir && akhir.masa >= r.masa - (r.tempoh ?? 10_000) ? akhir.teks : ''; // hanya jawapan bagi prompt yang sama
       hasil.push({ sesi: r.sesi, tahan: tid, susun: perlu ? 0 : jenis === 'ralat' ? 1 : jenis === 'siap' ? (r.kunci === 'lama' ? 4 : 2) : 3, kad: {
         id, sesi: simpanan?.id ?? '', jenis, app: r.app, tempat: tempat(r.app, r.permukaan), projek: r.projek, sejak: r.masa, tempoh: r.tempoh, ...b, jawapan: jawapan === r.isi ? '' : jawapan, soalan: q,
-        tajuk: jenis === 'kebenaran' ? 'Perlukan Allow' : perlu ? 'Perlukan jawapan' : jenis === 'siap' ? 'Siap!' : jenis === 'ralat' ? 'Ada ralat' : jenis === 'fikir' ? 'Sedang fikir' : 'Sedang buat',
+        tajuk: T(jenis === 'kebenaran' ? 'Perlukan kebenaran' : perlu ? 'Perlukan jawapan' : jenis === 'siap' ? 'Siap!' : jenis === 'ralat' ? 'Ada ralat' : jenis === 'fikir' ? 'Sedang fikir' : 'Sedang buat'),
         boleh: p ? 'jawab' : web && r.pautan && (perlu || jenis === 'siap') ? 'buka' : perlu ? 'laptop' : 'tiada', pautan: r.pautan,
       } });
     };
@@ -171,11 +174,11 @@ export class Telefon {
     if (!this.s?.rahsia) return;
     const sesi = this.sesi(kini), semua = this.kad(kini), kad = semua.map((x) => x.kad); this.semakNotis(kad);
     if (!this.bilangan) return;
-    const senarai = this.o.otak.senarai(kini), mod = this.o.mod(), k = this.o.otak.keadaan();
-    const kunciBaru = JSON.stringify([mod, k, kad, sesi, senarai.jumlah, senarai.baris.map((b) => [b.ikon, b.tajuk])]);
+    const senarai = this.o.otak.senarai(kini), mod = this.o.mod(), k = this.o.otak.keadaan(), bahasa = this.o.bahasa.baca();
+    const kunciBaru = JSON.stringify([bahasa, mod, k, kad, sesi, senarai.jumlah, senarai.baris.map((b) => [b.ikon, b.tajuk])]);
     if (kunciBaru === this.kunciAkhir && kini - this.masaAkhir < 10_000) return; // teks masa berubah setiap saat: cukup sekali setiap 10 saat
     this.kunciAkhir = kunciBaru; this.masaAkhir = kini;
-    this.hantar({ v: 1, t: 'keadaan', masa: kini, mod, k, kad, senarai, kunciPush: this.s.vapid.awam, sesi });
+    this.hantar({ v: 1, t: 'keadaan', masa: kini, mod, k, kad, senarai, kunciPush: this.s.vapid.awam, sesi, bahasa });
   }
 
   // ---------- Notifikasi ----------
@@ -199,12 +202,12 @@ export class Telefon {
     if (h === 'mati' && s.langganan === l) { s.langganan = null; this.simpan(); this.o.berubah(); }
     return h;
   }
-  async ujian(): Promise<boolean> { return await this.tolak({ tajuk: 'PixelMe', isi: 'Sambungan berjaya.', id: '', perlu: false, lencana: 0 }) === 'ok'; }
+  async ujian(): Promise<boolean> { return await this.tolak({ tajuk: 'PixelMe', isi: T('Sambungan berjaya.'), id: '', perlu: false, lencana: 0 }) === 'ok'; }
 
   private async widget(k: SaizWidget): Promise<string | null> {
     const r = this.s?.rahsia; if (!r) return null;
     const kini = Date.now(), kad = this.kad(kini)[0]?.kad ?? null; this.s!.dilihat = kini;
-    const w = await this.o.lukis(k, { mod: this.o.mod(), k: this.o.otak.keadaan(), kad, senarai: this.o.otak.senarai(kini), masa: kini });
+    const w = await this.o.lukis(k, { bahasa: this.o.bahasa.baca().kod, mod: this.o.mod(), k: this.o.otak.keadaan(), kad, senarai: this.o.otak.senarai(kini), masa: kini });
     return tutup({ v: 1, t: 'widget', masa: kini, ...w, kerja: this.o.otak.keadaan() !== 'RELAKS' } satisfies MesejWidget, kunci(r, 'ke-telefon'));
   }
 
@@ -214,5 +217,5 @@ export class Telefon {
 
 function dariPermintaan(p: Permintaan, sesi: string, kini: number): Rekod {
   const siap = p.peristiwa === 'Stop', app: App = p.app, asas = { sesi, app, permukaan: p.permukaan, projek: p.projek, tajuk: '', pautan: '', masa: Math.min(p.masa, kini), tempoh: null };
-  return siap ? { ...asas, jenis: 'siap', kunci: 'lama', isi: 'Kerja dah selesai.' } : { ...asas, jenis: jenisKad(p) === 'kebenaran' ? 'kebenaran' : 'jawapan', kunci: p.kunci, isi: `${NAMA_APP[app]} tunggu jawapan.` };
+  return siap ? { ...asas, jenis: 'siap', kunci: 'lama', isi: T('Kerja dah selesai.') } : { ...asas, jenis: jenisKad(p) === 'kebenaran' ? 'kebenaran' : 'jawapan', kunci: p.kunci, isi: T('{app} tunggu jawapan.', { app: NAMA_APP[app] }) };
 }

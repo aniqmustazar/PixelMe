@@ -3,6 +3,7 @@ import M from '../../data/sprite.json';
 import TEL from '../../data/phone.json';
 import UI from '../../data/ui.json';
 import { petaKeKanvas, selAvatar, sembilanPetak } from '../../data/drawing.js';
+import { bahasa, T } from '../language.ts';
 import type { BarisSenarai, DataSprite, Mod, NamaAnimasi } from '../types.ts';
 import { peta, petak, type NamaPeta, type Papan } from '../renderer/base.ts';
 
@@ -19,7 +20,7 @@ export type Blok =
   | { jenis: 'seksyen'; teks: string }
   | { jenis: 'langkah'; senarai: string[] };
 /** Kawasan yang boleh ditekan atau diisi, dalam u. */
-export type Sentuh = (nama: 'kepala' | 'kiri' | 'kanan' | 'medan' | 'hantar' | 'butang' | 'arahan' | 'widget' | 'sesi' | `pilihan${number}`, x: number, y: number, w: number, h: number) => void;
+export type Sentuh = (nama: 'kepala' | 'kiri' | 'kanan' | 'medan' | 'hantar' | 'butang' | 'arahan' | 'widget' | 'sesi' | 'bahasa' | `pilihan${number}`, x: number, y: number, w: number, h: number) => void;
 export interface Kad { ikon: Ikon; tajuk: string; isi: string; sumber: string; blok?: Blok[]; /** Tunjuk × di kanan tajuk. */ tutup?: boolean }
 
 const data = M as unknown as DataSprite;
@@ -27,8 +28,8 @@ const cache = new Map<string, OffscreenCanvas>();
 const simpan = (k: string, buat: () => OffscreenCanvas): OffscreenCanvas => { let c = cache.get(k); if (!c) cache.set(k, c = buat()); return c; };
 const milikTelefon = (n: Ikon): n is keyof typeof TEL.peta => n in TEL.peta;
 export const imej = (n: Ikon): OffscreenCanvas => (milikTelefon(n) ? simpan(n, () => petaKeKanvas(TEL.peta[n], UI.palet)) : peta(n));
-/** `medan` dan `butang` diregang dengan sudut 4. Yang lain ikut desktop. */
-export const regang = (n: Ikon, w: number, h: number): OffscreenCanvas => (n === 'medan' || n === 'butang' ? simpan(`${n}/${w}/${h}`, () => sembilanPetak(imej(n), 4, w, h)) : petak(n as NamaPeta, w, h));
+/** Bentuk milik telefon diregang dengan sudut 4. Yang lain ikut desktop. */
+export const regang = (n: Ikon, w: number, h: number): OffscreenCanvas => (n === 'butang' || milikTelefon(n) ? simpan(`${n}/${w}/${h}`, () => sembilanPetak(imej(n), 4, w, h)) : petak(n as NamaPeta, w, h));
 
 let kotakUkur: HTMLDivElement | undefined; const ukuran = new Map<string, { w: number; h: number }>();
 /** Saiz teks dalam u. Dibungkus kalau `w` u diberi. Diingat, sebab setiap ukuran memaksa browser menyusun semula halaman. Panggil hanya selepas `sediaFon`. */
@@ -112,20 +113,26 @@ export function butang(p: Papan, x: number, y: number, w: number, h: number, tek
 export function senarai(p: Papan, baris: BarisSenarai[], jumlah: number, x: number, y: number, w: number, /** Tajuk sahaja. */ bar = false): number {
   const R = 24, h = 15 + 4 + (jumlah ? baris.length * R : R + 4) + (jumlah > baris.length ? 9 : 0) + 1;
   p.gambar(petak('panel_kepala', w, 15), x, y); if (!bar) p.gambar(petak('panel_badan', w, h - 15), x, y + 15);
-  p.teks(`Belum selesai (${jumlah})`, 'f-kepala', x + 6, y + 1, w - 12, 13); if (bar) return 15;
-  if (!jumlah) ['Tiada tugas tertunggak.', 'Hantar prompt baru bila-bila masa.'].forEach((t, i) => p.teks(t, 'f-kosong', x + 6, y + 19 + i * 12, w - 12, 11));
+  p.teks(`${T('Belum selesai')} (${jumlah})`, 'f-kepala', x + 6, y + 1, w - 12, 13); if (bar) return 15;
+  if (!jumlah) [T('Tiada tugas tertunggak.'), T('Hantar prompt baru bila-bila masa.')].forEach((t, i) => p.teks(t, 'f-kosong', x + 6, y + 19 + i * 12, w - 12, 11));
   baris.forEach((b, i) => {
     const c = y + 19 + i * R;
     if (i) p.titik(x + 6, c - 2, w - 12);
     p.gambar(peta(b.ikon), x + 7, c + 4); p.teks(b.tajuk, 'f-isi', x + 23, c + 1, w - 30, 11); p.teks(b.keterangan, 'f-sumber', x + 23, c + 12, w - 30, 8);
   });
-  if (jumlah > baris.length) p.teks(`dan ${jumlah - baris.length} lagi`, 'f-sumber', x + 23, y + 19 + baris.length * R, w - 30, 7);
+  if (jumlah > baris.length) p.teks(T('dan {n} lagi', { n: jumlah - baris.length }), 'f-sumber', x + 23, y + 19 + baris.length * R, w - 30, 7);
   return h;
 }
 
 /** Cip berikon di kanan atas app. Pulangkan x kirinya. */
 export function cip(p: Papan, kanan: number, y: number, ikon: Ikon, t: string): number {
   const l = ukur(p, t, 'f-sumber').w, w = l + 23; p.gambar(petak('cip', w, 17), kanan - w, y); p.gambar(imej(ikon), kanan - w + 4, y + 3); p.teks(t, 'f-sumber', kanan - w + 18, y, l, 17); return kanan - w;
+}
+
+/** Suis BM | EN. Tombol biru duduk pada bahasa yang sedang dipakai. `induk`: butangnya, supaya tulisan ikut turun semasa ditekan. */
+export function suisBahasa(p: Papan, x: number, y: number, w: number, h: number, induk?: HTMLElement): void {
+  const l = w / 2 + 1, o = induk ? { tekan: induk } : {}; p.gambar(regang('lorong', w, h), x, y, o);
+  for (const [b, t, bx] of [['ms', 'BM', x], ['en', 'EN', x + w - l]] as const) { const on = b === bahasa(); if (on) p.gambar(regang('tombol', l, h), bx, y, o); p.teks(t, on ? 't-cip pilih' : 't-cip', bx, y, l, h, induk); }
 }
 
 /** Skrin kunci buang semua warna. Semuanya pekat supaya badan tak tenggelam dalam gambar latar, dan hanya garisan paling gelap jadi samar. */

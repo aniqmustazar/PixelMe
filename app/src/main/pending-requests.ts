@@ -4,6 +4,7 @@ import { PERMUKAAN } from '../types.ts';
 import { ALAT, NAMA_APP, tutupRahsia } from '../brain/text.ts';
 import { HAD_ARAHAN, type JenisKad, type MesejJawab, type Sebab, type Soalan } from '../phone/messages.ts';
 import { idBaru } from '../phone/crypto.ts';
+import { T } from '../language.ts';
 
 type Json = Record<string, unknown>;
 export interface Permintaan {
@@ -47,15 +48,15 @@ export function soalan(p: Permintaan): Soalan[] {
 /** Apa yang user akan luluskan, sepenuhnya. `penuh` palsu kalau ada yang dipotong atau ditutup, dan Allow tak boleh ditawarkan. */
 export function butiran(p: Permintaan): { isi: string; arahan: string; penuh: boolean } {
   const app = NAMA_APP[p.app], i = p.input, gabung = (v: unknown): string => (typeof v === 'string' ? v : Array.isArray(v) && v.every((x) => typeof x === 'string') ? v.join(' ') : JSON.stringify(v, null, 1) ?? '');
-  if (p.alat === 'ExitPlanMode') { const s = gabung(i['plan']); return siap('Plan dah siap. Semak dan luluskan.', s, !!s); }
-  const [kata, medan] = ALAT.arahan.test(p.alat) ? ['jalankan arahan', ['command', 'cmd']] : ALAT.fail.test(p.alat) ? ['ubah fail', ['file_path', 'notebook_path', 'path', 'command', 'input']] : ALAT.laman.test(p.alat) ? ['buka laman', ['url']] : [`guna alat ${p.alat.split('__').at(-1)}`, []];
+  if (p.alat === 'ExitPlanMode') { const s = gabung(i['plan']); return siap(T('Plan dah siap. Semak dan luluskan.'), s, !!s); }
+  const [kata, medan] = ALAT.arahan.test(p.alat) ? [T('jalankan arahan'), ['command', 'cmd']] : ALAT.fail.test(p.alat) ? [T('ubah fail'), ['file_path', 'notebook_path', 'path', 'command', 'input']] : ALAT.laman.test(p.alat) ? [T('buka laman'), ['url']] : [T('guna alat {nama}', { nama: p.alat.split('__').at(-1)! }), []];
   const utama = medan.find((k) => i[k] !== undefined), baris = utama ? [gabung(i[utama])] : [];
   for (const [k, v] of Object.entries(i)) {
     if (k === utama || k === 'timeout' || (k === 'description' && utama)) continue;
     const s = gabung(v);
     baris.push(k === 'content' ? s : k === 'old_string' ? s.replace(/^/gm, '- ') : k === 'new_string' ? s.replace(/^/gm, '+ ') : `${k}: ${s}`);
   }
-  return siap(`${app} nak ${kata}:`, baris.join('\n'), true);
+  return siap(`${T('{app} nak {buat}', { app, buat: kata as string })}:`, baris.join('\n'), true);
 
   function siap(isi: string, asal: string, ok: boolean) {
     // Aksara halimunan boleh menyembunyikan sebahagian arahan, jadi ia ditunjuk.

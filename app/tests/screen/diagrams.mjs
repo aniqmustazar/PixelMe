@@ -12,7 +12,7 @@ const LEBAR = `graph LR\n  ${Array.from({ length: 7 }, (_, i) => `N${i}[Langkah 
 const JAHAT = [`%%{init: {"securityLevel":"loose","themeCSS":"@import url(${L}/css); .node { background: url(${L}/latar) }"}}%%\ngraph TD\n  A["<img src='${L}/gambar' onerror='fetch(&quot;${L}/skrip&quot;)'>Satu"] --> B[Dua]\n  click A href "javascript:fetch('${L}/klik')"`, `flowchart TD\n  A@{ img: "${L}/bentuk", label: "Gambar", w: 60, h: 60 } --> B[Dua]`];
 const tahan = []; let n = 0;
 const siap = async (t) => { await peristiwa('claude-code', 'prompt', { tajuk: 'Lukis rajah' }); await nampak('Sedang fikir'); tahan.push(helper('claude', { hook_event_name: 'Stop', last_assistant_message: t })); await peristiwa('claude-code', 'siap', { teks: 'Siap.' }); await nampak('Nak betulkan'); n++; };
-const panel = async () => { await tekan('Tutup: Siap!'); await tekan('Session Active'); await tekan('Lukis rajah'); await nampak(`Jawapan ${n} daripada ${n}`); }, tutup = async () => { await tekan('Session Active'); await tekan('Session Active'); };
+const panel = async () => { await tekan('Tutup: Siap!'); await tekan('Sesi Aktif'); await tekan('Lukis rajah'); await nampak(`Jawapan ${n} daripada ${n}`); }, tutup = async () => { await tekan('Sesi Aktif'); await tekan('Sesi Aktif'); };
 const G = () => iphone.js("[...document.querySelectorAll('#arahan .j-rajah img')].map(e=>({w:Math.round(e.offsetWidth),h:Math.round(e.offsetHeight),nw:e.naturalWidth,ada:e.complete&&e.naturalWidth>0}))"), ada = (k) => nampak(async () => { const g = await G(); return g.length === k && g.every((x) => x.ada); }, 12_000);
 await buka(await pautanQr(join(BUKTI, '../../out/qr-rajah.png'))); await nampak('Disambung', 8000); await nampak('Pasang widget'); await tekan('Tutup: Pasang widget');
 

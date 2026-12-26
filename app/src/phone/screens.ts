@@ -2,8 +2,9 @@
 import TEL from '../../data/phone.json';
 import { masa } from '../brain/text.ts';
 import type { Senarai } from '../types.ts';
+import { T } from '../language.ts';
 import type { Papan } from '../renderer/base.ts';
-import { avatar, butang, cip, kad, senarai, ukur, type Aksi, type Helaian, type Ikon, type Kad, type Sentuh } from './draw.ts';
+import { avatar, butang, cip, kad, senarai, suisBahasa, ukur, type Aksi, type Helaian, type Ikon, type Kad, type Sentuh } from './draw.ts';
 import type { JenisKad } from './messages.ts';
 
 export const DUDUK: ReadonlySet<string> = new Set(['fikir', 'tulis', 'taip']);
@@ -15,7 +16,7 @@ export interface IsiApp {
   kad: Kad | null; /** null: skrin sebelum disambung, tanpa cip dan senarai. */ senarai: Senarai | null; ada: boolean;
   /** Menentukan kedudukan. */ a: Aksi; /** Bingkai semasa. */ bingkai?: () => Aksi;
   /** u. `atas`: beza ruang atas berbanding skrin penuh iPhone 14. */ lebar: number; tinggi: number; atas?: number; anjak?: number;
-  /** Butang Widget di atas. */ widget?: boolean; /** Bilangan pada butang Session Active. Tiada: butang itu tak dilukis. */ sesi?: number; /** Untuk membaca: utamakan kotak teks yang besar. */ luas?: boolean;
+  /** Butang Widget di atas. */ widget?: boolean; /** Suis bahasa di atas. */ suis?: boolean; /** Bilangan pada butang Sesi Aktif. Tiada: butang itu tak dilukis. */ sesi?: number; /** Untuk membaca: utamakan kotak teks yang besar. */ luas?: boolean;
   /** Dibuka oleh Scriptable, yang meletak butang × dan Kongsi di kedua-dua penjuru atas. */ scriptable?: boolean;
   sentuh?: Sentuh; lantai?: (y: number) => void;
 }
@@ -29,12 +30,15 @@ export function skrinApp(p: Papan, h: Helaian, o: IsiApp): number {
   const b0 = o.kad?.blok?.[0], kotak = b0?.jenis === 'arahan' && b0.tinggi ? { ...b0, tinggi: b0.tinggi } : null;
   // Tanpa kad, 47u di atas avatar hanyalah ruang kosong.
   const asal = o.kad ? kad(p, o.kad, 8, 0, w, { ukur: true }) : 47;
-  if (!o.scriptable) p.teks('PixelMe', 'f-app', 8, y0 + 26, 70, 17);
+  let kiri = o.lebar - 5; // tepi kiri cip yang terakhir dilukis, ditambah jarak 3
   if (s) {
-    const kata = o.ada ? 'Disambung' : 'Terputus', kanan = cip(p, o.scriptable ? Math.round((o.lebar + ukur(p, kata, 'f-sumber').w + 23) / 2) : o.lebar - 8, y0 + 26, o.ada ? 'laptop' : 'laptop_putus', kata) - 4;
-    if (o.widget) { const x = cip(p, kanan, y0 + 26, 'saiz', 'Widget'); o.sentuh?.('widget', x, y0 + 23, kanan - x, 23); }
+    const kata = o.ada ? T('Disambung') : T('Terputus'), kanan = cip(p, o.scriptable ? Math.round((o.lebar + ukur(p, kata, 'f-sumber').w + 23) / 2) : o.lebar - 8, y0 + 26, o.ada ? 'laptop' : 'laptop_putus', kata) - 4;
+    if (o.widget) { kiri = cip(p, kanan, y0 + 26, 'saiz', 'Widget'); o.sentuh?.('widget', kiri, y0 + 23, kanan - kiri, 23); }
   }
-  if (o.sesi !== undefined) { butang(p, 8, y0 + 48, w, 22, `Session Active (${o.sesi})`, 'senarai', false); o.sentuh?.('sesi', 8, y0 + 48, w, 22); }
+  if (o.suis) { kiri -= 29; suisBahasa(p, kiri, y0 + 26, 26, 17); o.sentuh?.('bahasa', kiri, y0 + 23, 26, 23); }
+  // Telefon yang lebih sempit daripada iPhone 14: suis dan cip didahulukan daripada nama app.
+  if (!o.scriptable && 8 + ukur(p, 'PixelMe', 'f-app').w < kiri) p.teks('PixelMe', 'f-app', 8, y0 + 26, 0, 17);
+  if (o.sesi !== undefined) { butang(p, 8, y0 + 48, w, 22, `${T('Sesi Aktif')} (${o.sesi})`, 'senarai', false); o.sentuh?.('sesi', 8, y0 + 48, w, 22); }
   const atas = y0 + (o.sesi === undefined ? 48 : 75), boleh = !o.kad ? 47 : kotak && !o.luas ? Math.max(0, kotak.tinggi - BACA) : 0;
   const n = s?.baris.length ?? 0, penuh = TEL.zAvatar[o.a.mod], tinggiSenarai = (r: number) => (!s ? 0 : r < 0 ? 15 : r ? 20 + r * 24 + (s.jumlah > r ? 9 : 0) : 48);
   /** Dari bawah kad ke bahagian atas senarai. */
@@ -56,4 +60,4 @@ export function skrinApp(p: Papan, h: Helaian, o: IsiApp): number {
 const IKON: Record<JenisKad, Ikon> = { kebenaran: 'kebenaran', jawapan: 'jawapan', plan: 'jawapan', siap: 'siap', ralat: 'ralat', kerja: 'kerja', fikir: 'fikir' };
 export const ikonKad = (j: JenisKad): Ikon => IKON[j];
 export const jam = (ms: number): string => { const d = new Date(ms); return `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`; };
-export const lalu = (ms: number): string => (ms < 60_000 ? 'baru saja' : `${masa(ms)} lalu`);
+export const lalu = (ms: number): string => (ms < 60_000 ? T('baru saja') : T('{masa} lalu', { masa: masa(ms) }));

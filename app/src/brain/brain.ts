@@ -1,8 +1,9 @@
 import type { App, BarisSenarai, IsiBubble, JenisBubble, Keadaan, Notifikasi, PaparBubble, Peristiwa, Permukaan, Senarai } from '../types.ts';
+import { T } from '../language.ts';
 import { isiBubble, masa as teksMasa, NAMA_APP, potong, tutupRahsia } from './text.ts';
 
 interface Perlu { jenis: 'kebenaran' | 'jawapan'; teks: string; masa: number; mini: boolean }
-interface Notis { isi: IsiBubble; app: App; masa: number; tempoh: number | null; mini: boolean; tampil: number | null }
+interface Notis { jenis: JenisBubble; /** Dibina semasa dipapar, sebab bahasa boleh bertukar. */ isi: () => IsiBubble; app: App; masa: number; tempoh: number | null; mini: boolean; tampil: number | null }
 interface Sesi {
   id: string; pautan: string; app: App; permukaan: Permukaan; projek: string; tajuk: string;
   aktif: 'FIKIR' | 'KERJA' | null; mula: number | null; akhir: number; akhirPeristiwa: number; pid: number;
@@ -50,14 +51,14 @@ export class Otak {
         if (!p.agen || s.aktif) s.aktif = 'KERJA';
         break;
       }
-      case 'tugas_cipta': s.tugas.set(k, { tajuk: potong(tutupRahsia(p.tajuk ?? p.teks ?? 'Tugas'), 60), masa: p.masa }); break;
+      case 'tugas_cipta': s.tugas.set(k, { tajuk: potong(tutupRahsia(p.tajuk ?? p.teks ?? ''), 60), masa: p.masa }); break;
       case 'tugas_siap': s.tugas.delete(k); break;
       case 'siap': case 'ralat': case 'batal': {
         const jenis = p.jenis;
         if (jenis !== 'batal') {
-          const n = this.notif();
+          const n = this.notif(), asal = { app: s.app, permukaan: s.permukaan, projek: s.projek, tajuk: s.tajuk }, tempoh = s.mula === null ? null : p.masa - s.mula;
           s.notis = n.semua && n[jenis] && this.appOn(s.app, n)
-            ? { isi: isiBubble(`${id}#${p.masa}`, jenis, s, p.teks ?? '', k, s.mula === null ? null : p.masa - s.mula), app: s.app, masa: p.masa, tempoh: s.mula === null ? null : p.masa - s.mula, mini: false, tampil: null } : null;
+            ? { jenis, isi: () => isiBubble(`${id}#${p.masa}`, jenis, asal, p.teks ?? '', k, tempoh), app: s.app, masa: p.masa, tempoh, mini: false, tampil: null } : null;
           s.latar = (p.latar ?? []).map((t) => potong(tutupRahsia(t), 60));
         }
         s.akhir = p.masa; s.aktif = null; s.mula = null; s.perlu.clear(); break;
@@ -85,7 +86,7 @@ export class Otak {
     if (!n.semua) return undefined;
     const semua = [...this.sesi.values()].filter((s) => this.appOn(s.app, n)).flatMap((s) => [
       ...[...s.perlu].map(([k, r]) => ({ isi: isiBubble(`${s.id}#${k}#${r.masa}`, r.jenis, s, r.teks, k, null), rekod: r as Perlu | Notis, masa: r.masa })),
-      ...(s.notis ? [{ isi: s.notis.isi, rekod: s.notis as Perlu | Notis, masa: s.notis.masa }] : []),
+      ...(s.notis ? [{ isi: s.notis.isi(), rekod: s.notis as Perlu | Notis, masa: s.notis.masa }] : []),
     ]).filter((b) => n[b.isi.jenis]).map((b) => ({ ...b, susun: SUSUNAN[b.isi.jenis] }));
     // Yang dah dikecilkan beri laluan kepada yang belum dibaca.
     return semua.sort((a, b) => Number(a.rekod.mini) - Number(b.rekod.mini) || a.susun - b.susun || b.masa - a.masa)[0];
@@ -118,10 +119,10 @@ export class Otak {
     for (const s of this.sesi.values()) {
       const app = NAMA_APP[s.app], tajuk = s.tajuk || s.projek || app;
       const p = [...s.perlu.values()].at(-1);
-      if (p) semua.push({ ikon: p.jenis, tajuk, keterangan: `${app} · ${p.jenis === 'kebenaran' ? 'tunggu Allow' : 'tunggu jawapan'}`, perlu: true, masa: p.masa });
-      else if (s.aktif) semua.push({ ikon: s.aktif === 'FIKIR' ? 'fikir' : 'kerja', tajuk, keterangan: s.aktif === 'FIKIR' ? `${app} · sedang fikir` : `${app} · sedang buat · ${teksMasa(kini - (s.mula ?? kini))}`, perlu: false, masa: s.mula ?? 0 });
-      for (const t of s.tugas.values()) semua.push({ ikon: 'kerja', tajuk: t.tajuk, keterangan: `${app} · belum siap`, perlu: false, masa: t.masa });
-      for (const l of s.latar) semua.push({ ikon: 'kerja', tajuk: l || tajuk, keterangan: `${app} · kerja latar`, perlu: false, masa: s.akhir });
+      if (p) semua.push({ ikon: p.jenis, tajuk, keterangan: `${app} · ${p.jenis === 'kebenaran' ? T('tunggu kebenaran') : T('tunggu jawapan')}`, perlu: true, masa: p.masa });
+      else if (s.aktif) semua.push({ ikon: s.aktif === 'FIKIR' ? 'fikir' : 'kerja', tajuk, keterangan: s.aktif === 'FIKIR' ? `${app} · ${T('sedang fikir')}` : `${app} · ${T('sedang buat')} · ${teksMasa(kini - (s.mula ?? kini))}`, perlu: false, masa: s.mula ?? 0 });
+      for (const t of s.tugas.values()) semua.push({ ikon: 'kerja', tajuk: t.tajuk || T('Tugas'), keterangan: `${app} · ${T('belum siap')}`, perlu: false, masa: t.masa });
+      for (const l of s.latar) semua.push({ ikon: 'kerja', tajuk: l || tajuk, keterangan: `${app} · ${T('kerja latar')}`, perlu: false, masa: s.akhir });
     }
     semua.sort((a, b) => Number(b.perlu) - Number(a.perlu) || b.masa - a.masa);
     return { jumlah: semua.length, baris: semua.slice(0, 6).map(({ ikon, tajuk, keterangan }) => ({ ikon, tajuk, keterangan })) };
@@ -140,7 +141,7 @@ export class Otak {
     return [...this.sesi.values()].flatMap((s) => {
       const asas = { sesi: s.id, app: s.app, permukaan: s.permukaan, projek: s.projek, tajuk: s.tajuk, pautan: s.pautan, tempoh: null };
       const perlu = [...s.perlu].map(([kunci, r]): Rekod => ({ ...asas, jenis: r.jenis, kunci, masa: r.masa, isi: isiBubble('', r.jenis, s, r.teks, kunci, null).isi }));
-      const notis: Rekod[] = s.notis ? [{ ...asas, jenis: s.notis.isi.jenis, kunci: '', masa: s.notis.masa, tempoh: s.notis.tempoh, isi: s.notis.isi.isi }] : [];
+      const notis: Rekod[] = s.notis ? [{ ...asas, jenis: s.notis.jenis, kunci: '', masa: s.notis.masa, tempoh: s.notis.tempoh, isi: s.notis.isi().isi }] : [];
       const kerja: Rekod[] = s.aktif && !perlu.length ? [{ ...asas, jenis: s.aktif === 'FIKIR' ? 'fikir' : 'kerja', kunci: '', masa: s.mula ?? kini, isi: s.tajuk || s.projek || NAMA_APP[s.app] }] : [];
       return [...perlu, ...notis, ...kerja];
     });

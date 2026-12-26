@@ -60,7 +60,7 @@ function ikonApp(x: number, y: number, saiz: number, jejari: number): void {
 const KERJA: BarisSenarai = { ikon: 'kerja', tajuk: 'Baiki borang log masuk', keterangan: 'Claude Code · sedang buat · 4 min' };
 const FIKIR: BarisSenarai = { ikon: 'fikir', tajuk: 'Ringkaskan nota minggu 10', keterangan: 'ChatGPT · sedang fikir' };
 const LATAR: BarisSenarai = { ikon: 'kerja', tajuk: 'Tulis ujian untuk borang', keterangan: 'Claude Code · belum siap' };
-const TUNGGU: BarisSenarai = { ikon: 'kebenaran', tajuk: 'Pasang pakej npm', keterangan: 'Codex · tunggu Allow' };
+const TUNGGU: BarisSenarai = { ikon: 'kebenaran', tajuk: 'Pasang pakej npm', keterangan: 'Codex · tunggu kebenaran' };
 const TAIP: Aksi = { mod: 'solo', nama: 'taip', frame: 1 }, JAM: Aksi = { mod: 'solo', nama: 'jam', frame: 3 }, BERFIKIR: Aksi = { mod: 'solo', nama: 'fikir', frame: 4 }, GEMBIRA: Aksi = { mod: 'solo', nama: 'taip', frame: 5 };
 
 // ---------- App web ----------
@@ -70,7 +70,7 @@ function app(x: number, y: number, bingkai: boolean, k: Kad, a: Aksi, baris: Bar
   bar(s, false, bingkai); garisRumah(s, false);
 }
 const appKerja = (x: number, y: number, b: boolean) => app(x, y, b, { ikon: 'kerja', tajuk: 'Sedang buat', isi: 'Baiki borang log masuk', sumber: 'Claude Code · projek-web · 4 min' }, TAIP, [KERJA, FIKIR, LATAR], 26);
-const appAllow = (x: number, y: number, b: boolean) => app(x, y, b, { ikon: 'kebenaran', tajuk: 'Perlukan Allow', isi: 'Codex nak jalankan arahan:', sumber: 'portfolio · terminal · 1 min lalu', blok: [{ jenis: 'arahan', teks: 'npm install' }, { jenis: 'pilih2', kiri: ['siap', 'Allow'], kanan: ['tutup', 'Tak'] }, { jenis: 'medan', teks: 'Atau tulis apa patut dibuat' }] }, JAM, [TUNGGU, KERJA]);
+const appAllow = (x: number, y: number, b: boolean) => app(x, y, b, { ikon: 'kebenaran', tajuk: 'Perlukan kebenaran', isi: 'Codex nak jalankan arahan:', sumber: 'portfolio · terminal · 1 min lalu', blok: [{ jenis: 'arahan', teks: 'npm install' }, { jenis: 'pilih2', kiri: ['siap', 'Benarkan'], kanan: ['tutup', 'Tak'] }, { jenis: 'medan', teks: 'Atau tulis apa patut dibuat' }] }, JAM, [TUNGGU, KERJA]);
 const appJawapan = (x: number, y: number, b: boolean) => app(x, y, b, { ikon: 'jawapan', tajuk: 'Perlukan jawapan', isi: 'Claude Code tanya: nak guna tema mana untuk portfolio?', sumber: '', blok: [{ jenis: 'pilihan', senarai: ['Tema cerah', 'Tema gelap', 'Ikut tetapan telefon'], pilih: 1 }, { jenis: 'medan', teks: 'Atau tulis jawapan sendiri' }] }, { mod: 'couple', nama: 'berdiri', frame: 0 }, [{ ikon: 'jawapan', tajuk: 'Reka laman portfolio', keterangan: 'Claude Code · tunggu jawapan' }]);
 const appSiap = (x: number, y: number, b: boolean) => app(x, y, b, { ikon: 'siap', tajuk: 'Siap!', isi: 'Borang log masuk dah dibaiki dan 12 ujian lulus.', sumber: 'Claude Code · projek-web · 4 min', blok: [{ jenis: 'seksyen', teks: 'Nak betulkan atau tambah apa-apa?' }, { jenis: 'medan', baris: 2, terisi: true, teks: 'Tukar warna butang jadi hijau, dan besarkan tulisan sikit.' }, { jenis: 'butang', teks: 'Hantar ke Claude Code', ikon: 'hantar' }] }, GEMBIRA, [FIKIR]);
 
@@ -104,7 +104,7 @@ type Keadaan = 'kerja' | 'fikir' | 'allow' | 'siap' | 'putus' | 'jawapan';
 const W: Record<Keadaan, IsiWidget> = {
   kerja: { kad: { ikon: 'kerja', tajuk: 'Sedang buat', isi: 'Baiki borang log masuk', sumber: 'Claude Code · sejak 10:38' }, a: TAIP, pendek: 'Sedang buat', app: 'Claude Code', n: 3 },
   fikir: { kad: { ikon: 'fikir', tajuk: 'Sedang fikir', isi: 'Ringkaskan nota minggu 10', sumber: 'ChatGPT · sejak 10:41' }, a: BERFIKIR, pendek: 'Sedang fikir', app: 'ChatGPT', n: 1 },
-  allow: { kad: { ikon: 'kebenaran', tajuk: 'Perlukan Allow', isi: 'Codex nak jalankan arahan: npm install', sumber: '', blok: [{ jenis: 'pilih2', kiri: ['siap', 'Allow'], kanan: ['tutup', 'Tak'] }] }, a: JAM, pendek: 'Perlu Allow', app: 'Codex', n: 2 },
+  allow: { kad: { ikon: 'kebenaran', tajuk: 'Perlukan kebenaran', isi: 'Codex nak jalankan arahan: npm install', sumber: '', blok: [{ jenis: 'pilih2', kiri: ['siap', 'Benarkan'], kanan: ['tutup', 'Tak'] }] }, a: JAM, pendek: 'Perlu izin', app: 'Codex', n: 2 },
   jawapan: { kad: { ikon: 'jawapan', tajuk: 'Perlukan jawapan', isi: 'Nak guna tema cerah atau gelap?', sumber: 'Claude Code · ketik untuk jawab' }, a: JAM, pendek: 'Ada soalan', app: 'Claude Code', n: 1 },
   siap: { kad: { ikon: 'siap', tajuk: 'Siap!', isi: 'Borang log masuk dah dibaiki dan 12 ujian lulus.', sumber: 'Claude Code · 10:42' }, a: GEMBIRA, pendek: 'Siap!', app: 'Claude Code', n: 0 },
   putus: { kad: { ikon: 'laptop_putus', tajuk: 'Laptop terputus', isi: 'Kali terakhir disambung 10:42.', sumber: '' }, a: { mod: 'solo', nama: 'berdiri', frame: 0 }, pendek: 'Terputus', app: 'sejak 10:42', n: 0 },
@@ -140,7 +140,7 @@ function kunci(s: HTMLDivElement, x: number, y: number, k: Keadaan): void {
 }
 function skrinNotis(x: number, y: number, b: boolean): void {
   const s = skrin(x, y, MALAM, b); bar(s, true, b, false); kunci(s, x, y, 'allow');
-  notis(s, x, y, 420, 'Perlukan Allow', 'Codex nak jalankan arahan: npm install<br>portfolio · terminal', 'sekarang');
+  notis(s, x, y, 420, 'Perlukan kebenaran', 'Codex nak jalankan arahan: npm install<br>portfolio · terminal', 'sekarang');
   notis(s, x, y, 515, 'Siap!', 'Borang log masuk dah dibaiki dan 12 ujian lulus.<br>Claude Code · projek-web · VS Code', '3 min lalu');
   notis(s, x, y, 630, 'Siap!', 'Jawapan untuk "Ringkaskan nota minggu 10" dah siap.<br>ChatGPT · browser', '12 min lalu');
   garisRumah(s, true);
@@ -165,12 +165,12 @@ else if (mod === '1') {
   const siap = mulaHelaian(1336, 1020, 'PixelMe di iPhone 14: luar app', 'Skrin 390 × 844 pt (1170 × 2532 piksel). Avatar dan kepingan piksel dilukis terus daripada data projek. Kotak kelabu ialah app lain.');
   label(36, 86, '1. Widget di Home Screen', 'iOS kemas kini ikut masanya sendiri, biasanya 15 hingga 60 minit.'); skrinUtama(36, 144, true);
   label(472, 86, '2. Tarik notifikasi ke bawah', 'Avatar dalam widget skrin kunci. Notifikasi sampai serta-merta.'); skrinNotis(472, 144, true);
-  label(908, 86, '3. Pilihan berbayar: Live Activity', 'Avatar berwarna dan butang Allow dalam notifikasi. US$99 setahun.'); skrinLangsung(908, 144, true);
+  label(908, 86, '3. Pilihan berbayar: Live Activity', 'Avatar berwarna dan butang Benarkan dalam notifikasi. US$99 setahun.'); skrinLangsung(908, 144, true);
   siap();
 } else if (mod === '2') {
   const siap = mulaHelaian(1772, 1020, 'PixelMe di iPhone 14: dalam app', 'App web PixelMe, dibuka dari ikon di Home Screen atau dari notifikasi. Satu skrin sahaja: bubble, avatar, senarai.');
   label(36, 86, '4. AI sedang bekerja', 'Avatar bergerak terus selagi app dibuka.'); appKerja(36, 144, true);
-  label(472, 86, '5. Perlukan Allow', 'Allow, Tak, atau tulis arahan lain. Laptop terus sambung.'); appAllow(472, 144, true);
+  label(472, 86, '5. Perlukan kebenaran', 'Benarkan, Tak, atau tulis arahan lain. Laptop terus sambung.'); appAllow(472, 144, true);
   label(908, 86, '6. Perlukan jawapan (mod couple)', 'Pilih satu, atau tulis jawapan sendiri.'); appJawapan(908, 144, true);
   label(1344, 86, '7. Siap, dan beri maklum balas', 'Tulis pembetulan. AI di laptop terus buat.'); appSiap(1344, 144, true);
   siap();
@@ -186,7 +186,7 @@ else if (mod === '1') {
   const LANGIT = 'linear-gradient(170deg,#93A8DE 0%,#6A80BF 60%,#5468AB 100%)', cerah = (x: number, y: number, a: string, b: string) => { tulis(a, 'r-h cerah', x, y); tulis(b, 'r-k putih', x, y + 21); };
   el(bawah, 24, 84, 736, 852, { background: LANGIT, borderRadius: '14px' });
   cerah(40, 96, '8. Widget kecil', 'Ketik untuk buka dan jawab.'); (['kerja', 'fikir', 'allow', 'putus'] as const).forEach((k, i) => widgetKecil(40 + (i % 2) * 176, 142 + (i >> 1) * 174, k));
-  cerah(406, 96, '9. Widget sederhana', 'Allow dan Tak boleh ditekan terus. Butang bulat: kemas kini.'); (['kerja', 'allow', 'jawapan', 'siap'] as const).forEach((k, i) => widgetSederhana(406, 142 + i * 174, k));
+  cerah(406, 96, '9. Widget sederhana', 'Benarkan dan Tak boleh ditekan terus. Butang bulat: kemas kini.'); (['kerja', 'allow', 'jawapan', 'siap'] as const).forEach((k, i) => widgetSederhana(406, 142 + i * 174, k));
   cerah(40, 506, '10. Widget besar', 'Bersama senarai belum selesai.'); widgetBesar(40, 552);
   el(bawah, 24, 952, 736, 124, { background: MALAM, borderRadius: '14px' }); cerah(40, 962, '11. Widget skrin kunci', ''); tulis('Nampak bila tarik notifikasi ke bawah. iOS buang semua warna di sini.', 'r-k putih', 216, 965);
   (['kerja', 'allow', 'fikir'] as const).forEach((k, i) => widgetKunci(48 + i * 236, 994, k));
@@ -200,7 +200,7 @@ else if (mod === '1') {
   });
   label(px, 384, '13. Di laptop: sambung telefon', 'Imbas sekali sahaja. Kod contoh.'); panelQr(px, 430);
   label(1052, 86, '14. Di laptop: tetapan', 'Satu seksyen baru: Telefon.'); di(1052, 132, () => {
-    const R = ['Notifikasi', '#Beritahu saya bila', 'Tugas siap', 'Perlukan Allow', 'Perlukan jawapan', 'Ada ralat', '#Daripada', 'Claude Code', 'Codex', 'Claude chat', 'ChatGPT', '#Telefon', 'Hantar ke telefon', 'Jawab dari telefon', '#Lain-lain', 'Muncul sendiri bila buka app AI'];
+    const R = ['Notifikasi', '#Beritahu saya bila', 'Tugas siap', 'Perlukan kebenaran', 'Perlukan jawapan', 'Ada ralat', '#Daripada', 'Claude Code', 'Codex', 'Claude chat', 'ChatGPT', '#Telefon', 'Hantar ke telefon', 'Jawab dari telefon', '#Lain-lain', 'Muncul sendiri bila buka app AI'];
     const w = 136, t = 19 + R.reduce((n, r) => n + (r[0] === '#' ? 11 : 13), 0) + 4; p.gambar(petak('panel_kepala', w, 15), 0, 0); p.gambar(petak('panel_badan', w, t - 15), 0, 15); p.teks('Tetapan notifikasi', 't-kepala', 6, 1, w - 12, 13);
     let y = 19; for (const r of R) { if (r[0] === '#') { p.titik(6, y + 1, w - 12); p.teks(r.slice(1), 't-seksyen', 7, y + 3, w - 14, 7); y += 11; } else { p.teks(r, 't-isi', 7, y, 104, 13); p.gambar(peta('suis_on'), 112, y + 2); y += 13; } }
   });

@@ -127,7 +127,7 @@ test('sesi tutup sejurus selepas siap: bubble habiskan 20 saat, kemudian hilang'
 test('permukaan yang diteka (Codex daemon) kekal ikut masa prompt dihantar', () => {
   const { o, h, kini } = mula(), c = { app: 'codex', teka: true, kunci: 'Bash:1' } as const;
   h('prompt', { ...c, permukaan: 'desktop' }); h('perlu_allow', { ...c, permukaan: 'terminal', teks: 'npm i' });
-  assert.match(o.bubble(kini())!.sumber, /klik Allow di app ChatGPT/);
+  assert.match(o.bubble(kini())!.sumber, /luluskan di app ChatGPT/);
   h('prompt', { ...c, permukaan: 'vscode' }); h('perlu_allow', { ...c, permukaan: 'terminal', teks: 'npm i' });
-  assert.match(o.bubble(kini())!.sumber, /klik Allow di VS Code/);
+  assert.match(o.bubble(kini())!.sumber, /luluskan di VS Code/);
 });

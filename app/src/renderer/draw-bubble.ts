@@ -2,6 +2,7 @@ import { peta, petak, type Papan } from './base.ts';
 import { zUI } from '../../data/drawing.js';
 import type { PaparBubble } from '../types.ts';
 import type { Susunan } from '../layout.ts';
+import { T } from '../language.ts';
 
 const LEBAR_TEKS = 236;
 let ukur: HTMLDivElement | undefined;
@@ -19,7 +20,7 @@ export function saizBubble(b: PaparBubble, sf: number): { w: number; h: number; 
 }
 
 function hamburger(p: Papan, x: number, y: number, jumlah: number, klik: () => void): void {
-  const e = p.butang(jumlah ? `Senarai tugas, ${jumlah} belum selesai` : 'Senarai tugas', x, y - 4, 18, 17, klik, { tanpaFokus: true });
+  const e = p.butang(jumlah ? T('Senarai tugas, {n} belum selesai', { n: jumlah }) : T('Senarai tugas'), x, y - 4, 18, 17, klik, { tanpaFokus: true });
   p.gambar(peta('butang'), x, y); p.gambar(peta('hamburger'), x + 3, y + 4, { tekan: e });
   if (jumlah) { p.gambar(peta('lencana'), x + 7, y - 4); p.teks(jumlah > 99 ? '99+' : String(jumlah), 't-lencana', x + 7, y - 4, 11, 11, e); }
 }
@@ -29,7 +30,7 @@ export function lukisBubble(p: Papan, s: Susunan, b: PaparBubble | null, ukuran:
   if (b && ukuran && s.bingkai && s.ekor) {
     const { w, h, tIsi, tSumber } = ukuran;
     di(s.bingkai); p.gambar(petak('bingkai', w, h), 0, 0);
-    p.butang(b.mini ? `Buka: ${b.tajuk}` : `${b.tajuk}. ${b.isi}`, 0, 0, w, h, klik.bubble, { tanpaFokus: true });
+    p.butang(b.mini ? T('Buka: {tajuk}', { tajuk: b.tajuk }) : `${b.tajuk}. ${b.isi}`, 0, 0, w, h, klik.bubble, { tanpaFokus: true });
     if (b.mini) p.gambar(peta(b.jenis), 5, 4);
     else {
       p.gambar(peta(b.jenis), 26, 5);

@@ -1,10 +1,12 @@
 import { hantar, Papan, sediaFon, terima } from './base.ts';
 import { lukisBubble, saizBubble } from './draw-bubble.ts';
 import { susunBubble } from '../layout.ts';
+import { setBahasa } from '../language.ts';
 
 const papan = new Papan(document.body);
 await sediaFon();
-terima('bubble:papar', ({ no, bubble, butang, jumlah, G }) => {
+terima('bubble:papar', ({ bahasa, no, bubble, butang, jumlah, G }) => {
+  setBahasa(bahasa);
   const ukuran = bubble && saizBubble(bubble, G.sf), s = susunBubble(G, ukuran, butang);
   if (!s) papan.kosong();
   else {

@@ -12,6 +12,7 @@ import type { AksiPanel, DataPanel, KeRenderer, KeUtama, PanelTelefon } from '..
 import { Otak } from '../brain/brain.ts';
 import { Pemain } from '../brain/player.ts';
 import { masa } from '../brain/text.ts';
+import { bahasa, bahasaLain, setBahasa, T, type PilihanBahasa, type Teks } from '../language.ts';
 import { jepitAvatar, KUMPULAN, letak, zAvatar, type Geometri, type Susunan } from '../layout.ts';
 import { ChatDesktop } from './chat-desktop.ts';
 import { buangSemua } from './hook-files.ts';
@@ -37,7 +38,7 @@ else if (!app.requestSingleInstanceLock({ hantar: process.argv.slice(1) }) || pr
 else app.whenReady().then(mula, (e) => { console.error(e); app.exit(1); });
 
 const kaliPertama = !existsSync(join(dirData, 'tetapan.json'));
-const tetapan = bacaTetapan(dirData), otak = new Otak(() => tetapan.notifikasi);
+const tetapan = bacaTetapan(dirData), otak = new Otak(() => tetapan.notifikasi); setBahasa(tetapan.bahasa.kod);
 let pemain = new Pemain(data, Date.now());
 const topeng: Record<string, Uint8Array> = {}, had = {} as Record<string, [number, number, number, number]>;
 let wAvatar: BrowserWindow | null = null, wBubble: BrowserWindow | null = null, wPanel: BrowserWindow | null = null;
@@ -113,13 +114,13 @@ function terima(p: Peristiwa): void {
 }
 
 // ---------- Telefon ----------
-let jaga: number | null = null, kataUjian = '';
+let jaga: number | null = null, kataUjian: Teks | '' = '';
 const widget = new LukisWidget(), rajah = new LukisRajah(), gambar = new LukisGambar(), diam = () => powerMonitor.getSystemIdleTime();
 /** `--abai-hadir` hanya dalam versi pembangunan: uji semasa user masih guna laptop. */
 const abaiHadir = !app.isPackaged && process.argv.includes('--abai-hadir');
 const tunggu = new Tunggu({ boleh: () => telefon.disambung && tetapan.notifikasi.jawabTelefon, hidup, diam, berubah: () => telefon.kemaskini(Date.now()), abaiHadir });
 const telefon: Telefon = new Telefon({
-  dir: dirData, otak, tunggu, mod: () => pemain.mod, notifikasi: () => tetapan.notifikasi, terima, lukis: (k, d) => widget.lukis(k, d), rajah: (kod) => rajah.lukis(kod), gambar: (jalan, folder) => gambar.lukis(jalan, folder), log,
+  dir: dirData, otak, tunggu, mod: () => pemain.mod, notifikasi: () => tetapan.notifikasi, terima, bahasa: { baca: () => tetapan.bahasa, tukar: tukarBahasa }, lukis: (k, d) => widget.lukis(k, d), rajah: (kod) => rajah.lukis(kod), gambar: (jalan, folder) => gambar.lukis(jalan, folder), log,
   sulit: { tutup: (s) => safeStorage.encryptString(s).toString('base64'), buka: (s) => safeStorage.decryptString(Buffer.from(s, 'base64')) },
   berubah: () => { if (panel?.jenis === 'telefon' && sediaPanel) hantarPanel({ jenis: 'telefon', telefon: panelTelefon() }); },
 });
@@ -135,10 +136,10 @@ function mulaTelefon(): void {
 }
 function panelTelefon(): PanelTelefon {
   const t = telefon.paparan; if (t.cara === 'qr') return { cara: 'qr', qr: qr(t.pautan) }; if (t.cara === 'tiada') return t;
-  const lalu = Date.now() - t.dilihat; return { cara: 'disambung', kata: kataUjian || (!t.adaNotis ? 'Notifikasi belum dihidupkan.' : `Kali terakhir dilihat: ${lalu < 60_000 ? 'sekarang' : `${masa(lalu)} lalu`}`) };
+  const lalu = Date.now() - t.dilihat; return { cara: 'disambung', kata: (kataUjian && T(kataUjian)) || (!t.adaNotis ? T('Notifikasi belum dihidupkan.') : T('Kali terakhir dilihat: {masa}', { masa: lalu < 60_000 ? T('sekarang') : T('{masa} lalu', { masa: masa(lalu) }) })) };
 }
 async function ujianTelefon(): Promise<void> {
-  const papar = (s: string) => { kataUjian = s; if (panel?.jenis === 'telefon') hantarPanel({ jenis: 'telefon', telefon: panelTelefon() }); };
+  const papar = (s: Teks | '') => { kataUjian = s; if (panel?.jenis === 'telefon') hantarPanel({ jenis: 'telefon', telefon: panelTelefon() }); };
   papar('Menghantar…'); papar(await telefon.ujian() ? 'Dihantar. Tengok telefon.' : 'Tak dapat dihantar.'); setTimeout(() => papar(''), 5000);
 }
 function mulaSensor(): void {
@@ -258,24 +259,33 @@ function kemaskiniBubble(): void {
   const b = seret?.gerak || diTempatBubble ? null : otak.bubble(t);
   adaBubblePenuh = !!b && !b.mini;
   const butang = !seret?.gerak && !adaBubblePenuh && (hover || panel?.jenis === 'senarai');
-  const d = { bubble: b, butang, jumlah: otak.senarai(t).jumlah, G: geometri() }, kunci = JSON.stringify(d);
+  const d = { bahasa: bahasa(), bubble: b, butang, jumlah: otak.senarai(t).jumlah, G: geometri() }, kunci = JSON.stringify(d);
   if (kunci === kunciBubble) return;
   kunciBubble = kunci; hantar(wBubble, 'bubble:papar', { no: ++noBubble, ...d });
 }
 let akhirPanel = '';
 function hantarPanel(d: DataPanel): void {
-  const j = JSON.stringify([d, sf, kini]);
+  const j = JSON.stringify([bahasa(), d, sf, kini]);
   if (panel?.jenis === d.jenis && j === akhirPanel) return;
-  akhirPanel = j; panel = d; hantar(wPanel, 'panel:papar', { data: d, sf });
+  akhirPanel = j; panel = d; hantar(wPanel, 'panel:papar', { bahasa: bahasa(), data: d, sf });
+}
+function dataPanel(jenis: DataPanel['jenis']): DataPanel {
+  return jenis === 'menu' ? { jenis, mod: pemain.mod, saiz: tetapan.saiz }
+    : jenis === 'senarai' ? { jenis, senarai: otak.senarai(Date.now()) } : jenis === 'telefon' ? { jenis, telefon: panelTelefon() } : { jenis, tetapan: { notifikasi: tetapan.notifikasi, munculSendiri: tetapan.munculSendiri } };
 }
 function bukaPanel(jenis: DataPanel['jenis']): void {
-  const d: DataPanel = jenis === 'menu' ? { jenis, mod: pemain.mod, saiz: tetapan.saiz }
-    : jenis === 'senarai' ? { jenis, senarai: otak.senarai(Date.now()) } : jenis === 'telefon' ? { jenis, telefon: panelTelefon() } : { jenis, tetapan: { notifikasi: tetapan.notifikasi, munculSendiri: tetapan.munculSendiri } };
+  const d = dataPanel(jenis);
   if (!wPanel) { wPanel = cipta('panel'); wPanel.on('blur', () => setTimeout(() => { if (wPanel && !wPanel.isDestroyed() && !wPanel.isFocused()) tutupPanel(); }, 50)); }
   if (panel) tutupPanel();
   akhirPanel = ''; panel = null;
   if (sediaPanel) hantarPanel(d); else panel = d;
   kemaskiniBubble();
+}
+/** Dari menu klik kanan, atau dari telefon. Semua yang sedang dipapar ditukar serta-merta. */
+function tukarBahasa(b: PilihanBahasa): void {
+  if (b.pada <= tetapan.bahasa.pada) return; // pilihan di sini lebih baru
+  tetapan.bahasa = b; setBahasa(b.kod); simpanTetapan(dirData, tetapan);
+  if (panel && sediaPanel) hantarPanel(dataPanel(panel.jenis)); kemaskini(); telefon.kemaskini(Date.now());
 }
 function tutupPanel(): void { if (!panel) return; panel = null; wPanel?.hide(); kemaskiniBubble(); }
 
@@ -332,6 +342,7 @@ function aksiPanel(a: AksiPanel): void {
   if (a.jenis === 'telefon') telefon.sediaQr();
   if (a.jenis === 'senarai' || a.jenis === 'tetapan' || a.jenis === 'telefon') return bukaPanel(a.jenis);
   if (a.jenis === 'ujian') return void ujianTelefon();
+  if (a.jenis === 'bahasa') return tukarBahasa(bahasaLain(tetapan.bahasa));
   if (a.jenis === 'putuskan') return telefon.putuskan(); // panel ditukar melalui `berubah`
   if (a.jenis === 'saiz') { tetapan.saiz = a.saiz; aturSkrin(); hantarPanel({ jenis: 'menu', mod: pemain.mod, saiz: a.saiz }); }
   if (a.jenis === 'suis') {

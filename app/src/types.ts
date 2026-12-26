@@ -1,3 +1,5 @@
+import type { PilihanBahasa } from './language.ts';
+
 export type Mod = 'solo' | 'couple';
 export type NamaAnimasi = 'berdiri' | 'jam' | 'minum' | 'kerepek' | 'lambai' | 'fikir' | 'tulis' | 'taip';
 export type Saiz = 'K' | 'S' | 'B';
@@ -43,5 +45,5 @@ export interface Senarai { jumlah: number; baris: BarisSenarai[] }
 export const SUIS = ['semua', 'siap', 'kebenaran', 'jawapan', 'ralat', 'claude-code', 'codex', 'claude-chat', 'chatgpt', 'telefon', 'jawabTelefon'] as const;
 export type Suis = (typeof SUIS)[number];
 export type Notifikasi = Record<Suis, boolean>;
-export interface Tetapan { saiz: Saiz; kedudukan: { x: number; y: number } | null; munculSendiri: boolean; notifikasi: Notifikasi }
+export interface Tetapan { bahasa: PilihanBahasa; saiz: Saiz; kedudukan: { x: number; y: number } | null; munculSendiri: boolean; notifikasi: Notifikasi }
 export interface Kotak { x: number; y: number; w: number; h: number }

@@ -1,6 +1,7 @@
 // Jawapan AI dalam bentuk yang senang dibaca: jadual, tajuk, senarai, pautan dan kod. Apa yang tak dikenali kekal sebagai teks, jadi isinya tak hilang.
 // Hanya elemen dan teks yang dibina di sini. HTML daripada AI dipapar sebagai tulisan, dan pautan tak boleh ditekan.
 import { gambarLokal } from '../phone/messages.ts';
+import { T } from '../language.ts';
 /** `fail`: pautan ke fail gambar pada laptop. */
 export type Isi = (string | { g: 'tebal' | 'condong' | 'potong' | 'kod' | 'pautan'; isi: Isi; fail?: string })[];
 export interface Jadual { j: 'jadual'; kepala: Isi[]; baris: Isi[][]; kanan: boolean[] }
@@ -11,7 +12,7 @@ const POLA = /(?<!`)(?<pagar>`+)(?!`)(?<kod>[\s\S]+?)(?<!`)\k<pagar>(?!`)|(?<gam
 
 function pautan(gambar: boolean, label: string, url: string, n: number): Isi {
   const u = url.trim().replace(/\s+"[^"]*"$/, '').replace(/^<|>$/g, ''), nama = label.trim() || u.split(/[\\/]/).at(-1)!, hos = /^https?:\/\/([^/?#]+)/i.exec(u)?.[1];
-  return [...(gambar ? ['Gambar: '] : []), { g: 'pautan', isi: baris(nama, n + 1), ...(gambarLokal(u) ? { fail: u } : {}) }, ...(hos && !nama.includes(hos) ? [` (${hos})`] : [])];
+  return [...(gambar ? [`${T('Gambar')}: `] : []), { g: 'pautan', isi: baris(nama, n + 1), ...(gambarLokal(u) ? { fail: u } : {}) }, ...(hos && !nama.includes(hos) ? [` (${hos})`] : [])];
 }
 export function baris(s: string, n = 0): Isi {
   const o: Isi = []; let i = 0; if (n > DALAM) return [s];
@@ -73,17 +74,17 @@ type Ambil = (jenis: 'rajah' | 'gambar', isi: string) => Rajah | null;
 const HAD_LUKIS = 8; // bagi satu jawapan. Mesti jauh di bawah simpanan dalam app.ts, supaya gambar tak saling membuang dan diminta semula tanpa henti
 function rajah(kod: string, px: number, ambil: Ambil): HTMLElement {
   const g = ambil('rajah', kod), pre = elemen('pre', '', kod); if (!g) return pre;
-  if (!g.url) return elemen('div', '', elemen('div', 'j-nota', 'Rajah ini tak dapat dilukis. Ini kodnya:'), pre);
+  if (!g.url) return elemen('div', '', elemen('div', 'j-nota', T('Rajah ini tak dapat dilukis. Ini kodnya:')), pre);
   // Rajah lebar dikecilkan sehingga 65% sahaja, supaya tulisannya masih boleh dibaca. Selebihnya ditatal ke tepi.
-  const e = document.createElement('img'), w = Math.min(g.w, Math.max(px, g.w * 0.65)); e.alt = 'Rajah'; e.src = g.url; e.style.width = `${w}px`; e.style.height = `${w * g.h / g.w}px`; return elemen('div', 'j-rajah', e);
+  const e = document.createElement('img'), w = Math.min(g.w, Math.max(px, g.w * 0.65)); e.alt = T('Rajah'); e.src = g.url; e.style.width = `${w}px`; e.style.height = `${w * g.h / g.w}px`; return elemen('div', 'j-rajah', e);
 }
 const failGambar = (x: Isi): string[] => x.flatMap((q) => (typeof q === 'string' ? [] : [...(q.fail ? [q.fail] : []), ...failGambar(q.isi)]));
 /** Gambar yang disebut dalam satu blok dipapar di bawahnya, muat pada lebar kotak. Ketik untuk besarkan, dan tatal dalam kotaknya sendiri. */
 function denganGambar(e: HTMLElement, isi: Isi, px: number, ambil: Ambil): HTMLElement {
   const semua = [...new Set(failGambar(isi))].flatMap((fail) => {
-    const g = ambil('gambar', fail), nama = fail.split(/[\\/]/).at(-1)!; if (!g) return []; if (!g.url) return [elemen('div', 'j-nota', `${nama} tak dapat dibuka.`)];
+    const g = ambil('gambar', fail), nama = fail.split(/[\\/]/).at(-1)!; if (!g) return []; if (!g.url) return [elemen('div', 'j-nota', T('{nama} tak dapat dibuka.', { nama }))];
     const i = document.createElement('img'), kecil = Math.min(g.w, px), besar = Math.min(g.w, px * 3), saiz = (w: number) => { i.style.width = `${w}px`; i.style.height = `${w * g.h / g.w}px`; };
-    i.alt = `Gambar ${nama}`; i.src = g.url; saiz(kecil); i.onclick = () => saiz(i.style.width === `${kecil}px` ? besar : kecil); return [elemen('div', 'j-rajah j-gambar', i)];
+    i.alt = `${T('Gambar')} ${nama}`; i.src = g.url; saiz(kecil); i.onclick = () => saiz(i.style.width === `${kecil}px` ? besar : kecil); return [elemen('div', 'j-rajah j-gambar', i)];
   });
   return semua.length ? elemen('div', '', e, ...semua) : e;
 }

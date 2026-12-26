@@ -1,12 +1,14 @@
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { SUIS, type Notifikasi, type Tetapan } from '../types.ts';
+import { LALAI, semakBahasa } from '../language.ts';
 
 export function bacaTetapan(dir: string): Tetapan {
   let j: Record<string, unknown> = {};
   try { j = JSON.parse(readFileSync(join(dir, 'tetapan.json'), 'utf8')) ?? {}; } catch { /* belum ada atau rosak: guna lalai */ }
   const n = (j['notifikasi'] ?? {}) as Partial<Notifikasi>, k = j['kedudukan'] as { x?: unknown; y?: unknown } | null | undefined, s = j['saiz'];
   return {
+    bahasa: semakBahasa(j['bahasa']) ?? LALAI,
     saiz: s === 'K' || s === 'B' ? s : 'S',
     kedudukan: k && Number.isFinite(k.x) && Number.isFinite(k.y) ? { x: k.x as number, y: k.y as number } : null,
     munculSendiri: j['munculSendiri'] !== false,

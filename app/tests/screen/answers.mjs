@@ -17,8 +17,8 @@ semak('pautan fail jadi nama fail, dan tiada tanda mentah', (await kotak()).star
 semak('lajur nombor sejajar di kanan', await iphone.js("(q=>q.length===10&&new Set(q.map((e,i)=>i%2+':'+Math.round(e.getBoundingClientRect().right))).size===2)([...document.querySelectorAll('#arahan td.kanan')])"));
 semak('semuanya masih muat di bawah: kotak balas dan butang', /Hantar ke Claude Code/.test(await iphone.js("[...document.querySelectorAll('#papan button')].map(e=>e.getAttribute('aria-label')).join()")));
 
-// ---------- Session Active ----------
-const panel = async (n) => { await tekan('Tutup: Siap!'); await tekan('Session Active'); await tekan('Baiki laporan'); await nampak(`Jawapan ${n} daripada ${n}`); }, tutup = async () => { await tekan('Session Active'); await tekan('Session Active'); };
+// ---------- Sesi Aktif ----------
+const panel = async (n) => { await tekan('Tutup: Siap!'); await tekan('Sesi Aktif'); await tekan('Baiki laporan'); await nampak(`Jawapan ${n} daripada ${n}`); }, tutup = async () => { await tekan('Sesi Aktif'); await tekan('Sesi Aktif'); };
 await panel(1); await gambar('fasa17-baca-jadual'); semak('jadual muat dalam lebar kotak', await lebih() <= 0); await saiz(320, 700); await new Promise((r) => setTimeout(r, 500)); semak('skrin 320 pt: masih muat', await lebih() <= 0, `${await lebih()}`); await saiz(390, 797); await tutup();
 await siap(LEBAR); await panel(2); semak('jadual lebar: satu kad setiap baris, dengan nama lajur', await kira('table') === 0 && await kira('.j-kad') === 2 && (await kotak()).includes('Kos: RM40 sebulan') && await lebih() <= 0); await gambar('fasa17-baca-lebar');
 await tekan('Lebih lama'); semak('Lebih lama: jadual pertama semula', await kira('table') === 1); await tekan('Lebih baru'); semak('Lebih baru', await kira('.j-kad') === 2); await tutup();
@@ -27,5 +27,5 @@ semak('rajah teks ditatal ke tepi dalam kotaknya sendiri', await iphone.js("(e=>
 await iphone.js("{const a=document.getElementById('arahan');a.scrollTop=a.scrollHeight;1}"); await gambar('fasa17-baca-campur-bawah'); await tutup();
 
 // ---------- Allow kekal teks asal ----------
-const h = helper('codex', minta('Bash', { command: 'echo "**a**" | grep `b` # | c |' })); await nampak('Perlukan Allow'); semak('arahan pada kad Allow kekal tepat seperti asalnya', (await teks()).includes('echo "**a**" | grep `b` # | c |')); await tekan('Tak'); await h;
+const h = helper('codex', minta('Bash', { command: 'echo "**a**" | grep `b` # | c |' })); await nampak('Perlukan kebenaran'); semak('arahan pada kad Allow kekal tepat seperti asalnya', (await teks()).includes('echo "**a**" | grep `b` # | c |')); await tekan('Tak'); await h;
 await bersih(); await Promise.all(tahan); semak('semua muat pada satu skrin', !tak.length, tak.join(' ')); semak('log tiada isi', !/Laporan_Contoh|SQLite|Borang/.test(log())); tamat();

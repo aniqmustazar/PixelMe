@@ -1,4 +1,4 @@
-// Butang Widget, Session Active, dan susun atur satu skrin pada iPhone tiruan. Ujian ini tak pernah menekan Allow.
+// Butang Widget, Sesi Aktif, dan susun atur satu skrin pada iPhone tiruan. Ujian ini tak pernah menekan Allow.
 import { join } from 'node:path';
 import { mulaTempatan } from '../../../worker/local.mjs';
 import { halaman, jeda, log, semak, tamat } from './base.mjs';
@@ -22,20 +22,20 @@ semak('Pasang widget keluar sekali', await nampak('Tukar nama skrip itu kepada P
 await tekan('Tutup: Pasang widget'); semak('× menutupnya', !(await teks()).includes('Pasang widget')); await tekan('Widget'); semak('butang Widget membukanya semula', await nampak('Pasang widget') && (await butang()).includes('Salin skrip|Sambung'));
 await tekan('Widget'); semak('tekan sekali lagi: tutup', !(await teks()).includes('Pasang widget'));
 
-// ---------- Session Active ----------
-await tekan('Session Active'); semak('tiada sesi: diberitahu', await nampak('Tiada sesi Claude Code atau Codex')); await tekan('Session Active');
+// ---------- Sesi Aktif ----------
+await tekan('Sesi Aktif'); semak('tiada sesi: diberitahu', await nampak('Tiada sesi Claude Code atau Codex')); await tekan('Sesi Aktif');
 for (let i = 1; i <= 3; i++) { const h = siap('claude-code', i); await nampak('Nak betulkan'); if (i < 3) await taip('lagi') && await tekan('Hantar ke Claude Code'); else globalThis.akhir = h; if (i < 3) { await h; await nampak('Dihantar.'); await jeda(1700); } }
 semak('kad Siap: kotak balas, butang dan bar bawah nampak serentak', (await butang()).includes('Hantar ke Claude Code') && (await teks()).includes('Belum selesai')); await gambar('fasa16-siap');
 await peristiwa('codex', 'prompt', { sesi: 'lain', projek: 'pixelme', tajuk: 'Tukar ikon' }); await tekan('Tutup: Siap!'); await nampak('Sedang fikir');
-await tekan('Session Active'); semak('senarai sesi dengan projek dan status', await nampak('Session Active (2)') && /Tukar ikon\|Codex · pixelme · sedang fikir/.test(await teks()) && /Baiki borang log masuk\|Claude Code · portfolio · menunggu prompt/.test(await teks()), await teks()); await gambar('fasa16-senarai');
+await tekan('Sesi Aktif'); semak('senarai sesi dengan projek dan status', await nampak('Sesi Aktif (2)') && /Tukar ikon\|Codex · pixelme · sedang fikir/.test(await teks()) && /Baiki borang log masuk\|Claude Code · portfolio · menunggu prompt/.test(await teks()), await teks()); await gambar('fasa16-senarai');
 await tekan('Baiki borang log masuk'); semak('jawapan terbaru, walaupun kad Siap dah ditutup', await nampak('Jawapan 3 daripada 3') && (await kotak()).startsWith('Jawapan 3\n')); await gambar('fasa16-baca');
 const t = await iphone.js("(e=>[e.clientHeight,e.scrollHeight])(document.getElementById('arahan'))"); semak('teks panjang ditatal dalam kotak, bukan halaman', t[1] > t[0] && t[0] > 300, `kotak ${t[0]} pt, teks ${t[1]} pt`);
 await tekan('Lebih lama'); await tekan('Lebih lama'); semak('jawapan lama', (await kotak()).startsWith('Jawapan 1\n') && !(await butang()).includes('Lebih lama')); await tekan('Lebih baru'); semak('jawapan lebih baru', (await kotak()).startsWith('Jawapan 2\n'));
 
 // ---------- Panel dan permintaan ----------
 const panjang = Array.from({ length: 9 }, (_, i) => `echo "baris ${i + 1}"`).join('\n'); let h = helper('codex', { ...minta('Bash', { command: panjang }), session_id: 'lain' });
-semak('permintaan Allow baru keluar di atas panel', await nampak('Perlukan Allow') && !(await butang()).includes('Allow')); await tekan('Buka'); await jeda(300);
-const k = await iphone.js("(e=>[e.clientHeight,e.scrollHeight])(document.getElementById('arahan'))"), b = await butang(); semak('Allow ikut apa yang nampak: tersembunyi sebahagian, tiada Allow', k[1] - k[0] > 6 ? !b.includes('Allow') : b.includes('Allow'), `kotak ${k[0]} pt, teks ${k[1]} pt, butang ${b}`); await gambar('fasa16-allow');
+semak('permintaan Allow baru keluar di atas panel', await nampak('Perlukan kebenaran') && !(await butang()).includes('Benarkan')); await tekan('Buka'); await jeda(300);
+const k = await iphone.js("(e=>[e.clientHeight,e.scrollHeight])(document.getElementById('arahan'))"), b = await butang(); semak('Allow ikut apa yang nampak: tersembunyi sebahagian, tiada Allow', k[1] - k[0] > 6 ? !b.includes('Benarkan') : b.includes('Benarkan'), `kotak ${k[0]} pt, teks ${k[1]} pt, butang ${b}`); await gambar('fasa16-allow');
 await saiz(390, 560); await jeda(500); const k2 = await iphone.js("(e=>[e.clientHeight,e.scrollHeight])(document.getElementById('arahan'))"); console.log('  skrin pendek:', k2.join('/'), await butang()); await saiz(390, 797);
 await tekan('Tak'); await h; semak('panel kembali selepas dijawab', await nampak('Jawapan 2 daripada 3'));
 h = helper('codex', { ...minta('Bash', { command: 'npm install' }), session_id: 'lain' }); await nampak('npm install'); await jeda(800); await fokus(1); await papanKekunci(462, 190); await jeda(300);
@@ -43,14 +43,14 @@ h = helper('codex', { ...minta('Bash', { command: 'npm install' }), session_id: 
   // Ketik latar kabur betul-betul di atas butang Tak: hanya menutup kotak.
   const [x, y] = await iphone.js("(b=>[b.left+b.width/2,b.top+b.height/2])([...document.querySelectorAll('#papan button')].find(e=>e.getAttribute('aria-label')==='Tak').getBoundingClientRect())"), atas = await iphone.js(`document.elementFromPoint(${x},${y}).id`);
   if (atas === 'kabur') for (const type of ['mousePressed', 'mouseReleased']) await iphone.hantar('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1 }); await jeda(900);
-  semak('ketik latar kabur: kotak tertutup, dan permintaan tak terjawab', atas === 'kabur' && await papanKekunci(null, null) && await iphone.js("document.activeElement.id!=='medan'&&document.getElementById('kabur').hidden") && (await butang()).includes('Allow|Tak') && !/Dihantar|Menghantar/.test(await teks()), atas); }
+  semak('ketik latar kabur: kotak tertutup, dan permintaan tak terjawab', atas === 'kabur' && await papanKekunci(null, null) && await iphone.js("document.activeElement.id!=='medan'&&document.getElementById('kabur').hidden") && (await butang()).includes('Benarkan|Tak') && !/Dihantar|Menghantar/.test(await teks()), atas); }
 await tekan('Tak'); await h; await jeda(1700);
-h = helper('codex', { ...minta('Bash', { command: panjang }), session_id: 'lain' }); await peristiwa('codex', 'perlu_allow', { sesi: 'lain', kunci: 'Bash:1', teks: 'echo' }); await nampak('Perlukan Allow'); await tekan('Session Active'); semak('user boleh buka panel di atas kad Allow', await nampak('tunggu Allow')); await tekan('Baiki borang log masuk'); await nampak('Jawapan 3 daripada 3'); await iphone.js("{const a=document.getElementById('arahan');a.scrollTop=a.scrollHeight;1}"); await jeda(200);
-await tekan('Session Active'); await tekan('Session Active'); semak('menatal jawapan dalam panel tak membuka Allow', await nampak('Perlukan Allow') && !(await butang()).includes('Allow'), await butang()); await tekan('Tak'); await h; await jeda(1700);
+h = helper('codex', { ...minta('Bash', { command: panjang }), session_id: 'lain' }); await peristiwa('codex', 'perlu_allow', { sesi: 'lain', kunci: 'Bash:1', teks: 'echo' }); await nampak('Perlukan kebenaran'); await tekan('Sesi Aktif'); semak('user boleh buka panel di atas kad Allow', await nampak('tunggu kebenaran')); await tekan('Baiki borang log masuk'); await nampak('Jawapan 3 daripada 3'); await iphone.js("{const a=document.getElementById('arahan');a.scrollTop=a.scrollHeight;1}"); await jeda(200);
+await tekan('Sesi Aktif'); await tekan('Sesi Aktif'); semak('menatal jawapan dalam panel tak membuka Allow', await nampak('Perlukan kebenaran') && !(await butang()).includes('Benarkan'), await butang()); await tekan('Tak'); await h; await jeda(1700);
 
 // ---------- Balas dari panel ----------
-await tekan('Session Active'); await tekan('Baiki borang log masuk'); await nampak('Jawapan 3 daripada 3'); await tekan('Balas Claude Code'); semak('Balas membuka semula kad Siap yang ditutup', await nampak('Nak betulkan')); await taip('Tukar warna'); await tekan('Hantar ke Claude Code'); const r = await globalThis.akhir; semak('balasan sampai', r.kod === 2 && r.r === 'User tulis dari telefon: Tukar warna', r.r);
-await jeda(1700); await tekan('Session Active'); await tekan('Baiki borang log masuk'); semak('jawapan kekal selepas dibalas, dan Balas hilang bila AI tak menunggu', await nampak('Jawapan 3 daripada 3') && !(await butang()).includes('Balas')); await tekan('Session Active'); await tekan('Session Active'); await peristiwa('codex', 'tutup', { sesi: 'lain' });
+await tekan('Sesi Aktif'); await tekan('Baiki borang log masuk'); await nampak('Jawapan 3 daripada 3'); await tekan('Balas Claude Code'); semak('Balas membuka semula kad Siap yang ditutup', await nampak('Nak betulkan')); await taip('Tukar warna'); await tekan('Hantar ke Claude Code'); const r = await globalThis.akhir; semak('balasan sampai', r.kod === 2 && r.r === 'User tulis dari telefon: Tukar warna', r.r);
+await jeda(1700); await tekan('Sesi Aktif'); await tekan('Baiki borang log masuk'); semak('jawapan kekal selepas dibalas, dan Balas hilang bila AI tak menunggu', await nampak('Jawapan 3 daripada 3') && !(await butang()).includes('Balas')); await tekan('Sesi Aktif'); await tekan('Sesi Aktif'); await peristiwa('codex', 'tutup', { sesi: 'lain' });
 
 // ---------- Saiz dan kandungan ----------
 await bersih(); sim('tiga'); await siapkanSoalan(); async function siapkanSoalan() {
