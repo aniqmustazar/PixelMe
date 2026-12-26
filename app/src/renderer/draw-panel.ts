@@ -17,7 +17,7 @@ const SUIS_TETAPAN: (Teks | [Suis | 'munculSendiri', Teks])[] = [
   'Lain-lain', ['munculSendiri', 'Muncul sendiri bila buka app AI'],
 ];
 
-const HAD_SESI = 8, LEBAR_SESI = 160;
+const HAD_SESI = 8, LEBAR_SESI = 182;
 /** Tinggi arahan dalam baris sesi, dalam u. */
 const tinggiArahan = (b: BarisSesi, sf: number): number => (b.izin ? ukur({ Z: zUI(sf), sf }, b.izin.arahan, 't-isi semua', LEBAR_SESI - 38).h : 0);
 export function saizPanel(d: DataPanel, sf: number): { w: number; h: number } {
@@ -74,7 +74,7 @@ function sesi(p: Papan, w: number, semua: BarisSesi[], aksi: Aksi): void {
     if (b.izin) {
       const { id, arahan } = b.izin, h = tinggiArahan(b, p.sf);
       p.gambar(regang('medan', w - 27, h + 6), 21, y - 1); p.teks(arahan, 't-isi blok semua', 26, y + 2, w - 38, h);
-      butangIzin(p, 21, y + h + 8, [65, 65], id, arahan, (x) => aksi({ jenis: 'izin', ...x })); y += h + 30;
+      butangIzin(p, 21, y + h + 8, [(w - 30) / 2, (w - 30) / 2], id, arahan, (x) => aksi({ jenis: 'izin', ...x })); y += h + 30;
     }
   }
   if (semua.length > HAD_SESI) p.teks(T('dan {n} lagi', { n: semua.length - HAD_SESI }), 't-sumber', 21, y, w - 27, 7);

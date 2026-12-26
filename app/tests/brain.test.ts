@@ -130,6 +130,10 @@ test('permukaan yang diteka (Codex daemon) kekal ikut masa prompt dihantar', () 
   assert.match(o.bubble(kini())!.sumber, /luluskan di app ChatGPT/);
   h('prompt', { ...c, permukaan: 'vscode' }); h('perlu_allow', { ...c, permukaan: 'terminal', teks: 'npm i' });
   assert.match(o.bubble(kini())!.sumber, /luluskan di VS Code/);
+  // Sesi yang dibuka dalam app ChatGPT, kemudian prompt diteka "terminal": baris Sesi Aktif mesti masih menuju ke app itu.
+  h('buka', { ...c, sesi: 'app', permukaan: 'desktop' }); h('prompt', { ...c, sesi: 'app', permukaan: 'terminal' });
+  assert.equal(o.terbuka().find((s) => s.sesi === 'codex:app')!.permukaan, 'desktop');
+  h('prompt', { app: 'codex', sesi: 'app', permukaan: 'terminal' }); assert.equal(o.terbuka().find((s) => s.sesi === 'codex:app')!.permukaan, 'terminal');
 });
 
 test('bunyi dan notifikasi Windows: setiap notis sekali sahaja, ikut suis', () => {

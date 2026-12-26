@@ -27,6 +27,8 @@ PixelMe speaks **Malay and English (UK)**, and one switch changes both the lapto
 |---|---|
 | <img src="docs/images/desktop-task-list.png" alt="Task list above the avatar" height="420"> | <img src="docs/images/iphone-approval.png" alt="Approval card in the iPhone web app" height="420"> |
 
+<img src="docs/images/desktop-sessions.png" alt="Left: a permission bubble with Allow and Deny buttons. Right: the list of active sessions, opened with the &gt;_ icon" width="720">
+
 <img src="docs/images/iphone-widgets.png" alt="iPhone widgets in each state" width="720">
 
 ## Language

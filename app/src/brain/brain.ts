@@ -28,7 +28,8 @@ export class Otak {
     if (p.jenis === 'tutup') { if (s) this.tutup(s); return; }
     if (s?.ditutup) s = undefined; // sesi yang sama disambung semula
     if (!s) this.sesi.set(id, s = { id, pautan: '', app: p.app, permukaan: p.permukaan, projek: '', tajuk: '', aktif: null, mula: null, akhir: 0, akhirPeristiwa: kini, pid: 0, perlu: new Map(), selesai: new Map(), tugas: new Map(), latar: [], notis: null, ditutup: false });
-    s.akhirPeristiwa = kini; if (!p.teka || p.jenis === 'prompt') s.permukaan = p.permukaan;
+    // Tekaan "terminal" hanya bermaksud tiada app AI di depan pada saat itu, jadi ia tak menggantikan tempat yang dah diketahui.
+    s.akhirPeristiwa = kini; if (!p.teka || (p.jenis === 'prompt' && p.permukaan !== 'terminal')) s.permukaan = p.permukaan;
     if (p.pid) s.pid = p.pid;
     if (p.pautan) s.pautan = p.pautan;
     if (p.projek) s.projek = potong(p.projek, 40);
