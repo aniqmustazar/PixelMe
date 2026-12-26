@@ -19,7 +19,7 @@ test('butang segar: gelang bertukar setiap tekan, satu permintaan sahaja, dan ke
     const skrip = (await build({ entryPoints: [join(import.meta.dirname, '../src/scriptable/pixelme.ts')], bundle: true, format: 'esm', write: false })).outputFiles[0]!.text;
     const o = { alamat: `http://127.0.0.1:${(rumah.address() as AddressInfo).port}`, cache, keychain: { pixelme: JSON.stringify({ rumah: 'https://rumah.uji', kod }) } };
     const W = (family: string, aksi?: string) => jalankan(skrip, { ...o, family, aksi }), nilai = (w: { widget: unknown }) => gelangWidget(w.widget).nilai;
-    let w = await W('medium'); const [b] = butangWidget(w.widget); assert.deepEqual([b.x, b.y, b.w, b.h, b.id], [4, 4, 78, 38, 'segar:sederhana']); assert.equal(nilai(w), 0);
+    let w = await W('medium'); const [b] = butangWidget(w.widget); assert.deepEqual([b.x, b.y, b.w, b.h, b.id], [4, 4, 78, 38, 'segar:sederhana']); assert.equal(nilai(w), 0); assert.equal(gelangWidget(w.widget).isi[0].aksi.id, b.id, 'aksi di dalam gelang, bukan di luarnya');
     w = await W('medium', b.id); assert.equal(nilai(w), 100); assert.deepEqual([w.aksi.minta.length, w.aksi.widget, w.minta.length], [0, null, 1]);
     assert.equal(nilai(await W('medium')), 100, 'segar sendiri tak menggerakkan gelang'); assert.equal(nilai(await W('large')), 0, 'widget lain ada giliran sendiri');
     w = await W('medium', b.id); assert.equal(nilai(w), 0);

@@ -11,7 +11,7 @@ declare const config: { runsInWidget: boolean; runsInApp: boolean; widgetFamily:
 declare const Keychain: { contains(k: string): boolean; get(k: string): string; set(k: string, v: string): void; remove(k: string): void };
 declare const Script: { name(): string; setWidget(w: unknown): void; complete(): void };
 declare const Pasteboard: { pasteString(): string | null; copyString(s: string): void };
-declare const FileManager: { local(): { cacheDirectory(): string; joinPath(a: string, b: string): string; fileExists(p: string): boolean; write(p: string, d: unknown): void; writeString(p: string, s: string): void; remove(p: string): void; readImage(p: string): unknown } };
+declare const FileManager: { local(): { cacheDirectory(): string; libraryDirectory(): string; joinPath(a: string, b: string): string; fileExists(p: string): boolean; write(p: string, d: unknown): void; writeString(p: string, s: string): void; remove(p: string): void; readImage(p: string): unknown } };
 declare const Data: { fromBase64String(s: string): unknown }; declare const Image: { fromData(d: unknown): unknown }; declare const UUID: { string(): string };
 declare const Request: new (u: string) => { method: string; headers: Record<string, string>; body: string; timeoutInterval: number; loadString(): Promise<string>; response: { statusCode: number } };
 declare const Alert: new () => { title: string; message: string; addAction(s: string): void; addCancelAction(s: string): void; presentAlert(): Promise<number> };
@@ -24,7 +24,7 @@ nacl.setPRNG((x, n) => { for (let i = 0; i < n; i += 32) x.set(nacl.hash(utf8([0
 
 const NAMA = 'pixelme', SAIZ: Record<string, SaizWidget> = { small: 'kecil', medium: 'sederhana', large: 'besar', accessoryRectangular: 'kunci' };
 /** Wujud: gelang penuh. Satu fail setiap saiz, supaya menekan satu widget tak menghabiskan giliran widget yang lain. */
-const fm = FileManager.local(), failPutar = (k: string) => fm.joinPath(fm.cacheDirectory(), `pixelme-putar-${k}`), aksi = args.widgetAction?.id;
+const fm = FileManager.local(), failPutar = (k: string) => fm.joinPath(fm.libraryDirectory(), `pixelme-putar-${k}`), aksi = args.widgetAction?.id;
 interface Sambungan { rumah: string; kod: string }
 const bacaKod = (rumah: unknown, kod: unknown): Sambungan | null => (typeof rumah === 'string' && /^https:\/\/[\w.-]+$/.test(rumah) && rahsiaSah(kod) ? { rumah, kod } : null);
 function simpanan(): Sambungan | null { try { const j = JSON.parse(Keychain.get(NAMA)) as Partial<Sambungan>; return bacaKod(j.rumah, j.kod); } catch { return null; } }
@@ -76,19 +76,20 @@ function butang(w: Widget, kotak: KotakWidget[], k: SaizWidget): void {
   for (const [by, isi] of [...baris].sort((a, b) => a[0] - b[0])) {
     w.addSpacer(by - y); const r = w.addStack(); r.layoutHorizontally(); let x = 0;
     for (const b of isi.sort((a, c) => a.x - c.x)) {
-      r.addSpacer(b.x - x); const t = r.addStack(); t.size = new Size(b.w, b.h); t.backgroundColor = new Color('#FFFFFF', 0.01); if (b.buat === 'segar') gelang(t, b, k);
-      t.setAction(b.buat === 'allow' ? 'Allow' : b.buat === 'tak' ? 'Tak' : 'Kemas kini', { id: `${b.buat}:${b.buat === 'segar' ? k : b.id}` }); x = b.x + b.w;
+      r.addSpacer(b.x - x); const t = r.addStack(); t.size = new Size(b.w, b.h); x = b.x + b.w; if (b.buat === 'segar') { gelang(t, b, k); continue; }
+      t.backgroundColor = new Color('#FFFFFF', 0.01); t.setAction(b.buat === 'allow' ? 'Allow' : 'Tak', { id: `${b.buat}:${b.id}` });
     }
     r.addSpacer(); y = by + isi[0]!.h;
   }
   w.addSpacer();
 }
-/** Cip segar 30 pt, 6 pt dari penjuru kawasan tekan, menutup cip dalam gambar. iOS menganimasikan gelang bila nilainya berubah, jadi `tekan` menukarnya antara kosong dan penuh. */
+/** Cip segar 30 pt, 6 pt dari penjuru kawasan tekan, menutup cip dalam gambar. iOS menganimasikan gelang bila nilainya berubah, jadi `tekan` menukarnya antara kosong dan penuh. Gelang mesti di luar butang, seperti contoh yang terbukti beranimasi, jadi aksi diletak pada ikon di dalamnya dan ruang di kiri dan kanan. */
 function gelang(t: Tindan, b: KotakWidget, k: SaizWidget): void {
-  t.addSpacer(6); const l = t.addStack(); t.addSpacer(b.w - 36); l.layoutVertically(); l.addSpacer(6); const c = l.addStack(); l.addSpacer(b.h - 36);
+  const tekan = (s: Tindan, w: number, h: number) => { s.size = new Size(w, h); s.backgroundColor = new Color('#FFFFFF', 0.01); s.centerAlignContent(); s.setAction('Kemas kini', { id: `segar:${k}` }); return s; };
+  tekan(t.addStack(), 6, b.h); const l = t.addStack(); tekan(t.addStack(), b.w - 36, b.h); l.layoutVertically(); l.addSpacer(6); const c = l.addStack(); l.addSpacer(b.h - 36);
   c.size = new Size(30, 30); c.cornerRadius = 15; c.backgroundColor = new Color('#FFFFFF', 1); c.centerAlignContent();
   const biru = new Color('#4460A4', 1), g = c.addProgress(fm.fileExists(failPutar(k)) ? 100 : 0, { style: 'circular', thickness: 2.5, progressColor: biru, trackColor: new Color('#DFE3EE', 1) }); g.size = new Size(27, 27); g.centerAlignContent();
   const d = new DrawContext(); d.size = new Size(44, 44); d.opaque = false; d.respectScreenScale = false; d.setFillColor(biru);
   TEL.peta.segar.forEach((r, y) => [...r].forEach((p, x) => { if (p === 'B') d.fillRect(new Rect(x * 4, y * 4, 4, 4)); }));
-  g.addImage(d.getImage()).imageSize = new Size(44 / 3, 44 / 3);
+  tekan(g.addStack(), 27, 27).addImage(d.getImage()).imageSize = new Size(44 / 3, 44 / 3);
 }
