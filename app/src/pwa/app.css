@@ -1,0 +1,19 @@
+html { background: #E6EBF6; -webkit-text-size-adjust: 100%; overscroll-behavior: none; }
+html, body { height: 100%; overflow: hidden; }
+/* Halaman sendiri tak pernah ditatal: iOS menolaknya ke atas bila papan kekunci keluar. Kedudukan dan tinggi ditetapkan oleh lekat() dan lukis(). */
+#skrin { position: fixed; top: 0; left: 0; width: 100%; overflow: hidden auto; overscroll-behavior: contain; }
+.ukur { position: fixed; width: 0; height: 0; overflow: hidden; } /* kotak ukur 1000px membuatkan iOS mengezum keluar */
+body { position: relative; background: #E6EBF6; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+#papan { position: relative; overflow: hidden; }
+#medan, #arahan { position: absolute; margin: 0; border: 0; border-radius: 0; outline: 0; background: transparent; color: #272A3C; }
+/* 16px: kurang daripada itu, iOS zum sendiri bila medan ditekan. */
+#medan { font: 500 16px/22px Poppins; padding: 12px; resize: none; appearance: none; -webkit-user-select: text; user-select: text; }
+#medan::placeholder { color: #5B647C; opacity: 1; }
+#medan:disabled { color: #8B94AA; -webkit-text-fill-color: #8B94AA; }
+#arahan { overflow: auto; overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; }
+#medan[hidden], #arahan[hidden], #kabur[hidden] { display: none; }
+/* Semasa menaip: kotak tulisan timbul di atas papan kekunci, dan yang lain kabur di belakang. */
+#kabur { position: fixed; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; outline: 0; background: rgba(39, 42, 60, .28); }
+.timbul #papan, .timbul #arahan { filter: blur(6px); }
+.timbul #medan { position: fixed; background: #FFFFFF; padding: 14px; box-shadow: 0 -2px #4D4452, 0 2px #4D4452, -2px 0 #4D4452, 2px 0 #4D4452, inset 2px 2px #DFE3EE; }
+#status { position: fixed; top: 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

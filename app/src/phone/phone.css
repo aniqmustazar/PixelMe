@@ -1,0 +1,23 @@
+/* Saiz tulisan app telefon. Widget guna kelas t-* yang sama dengan desktop. */
+.kanan { text-align: right; }
+.f-app { font: 600 20px/26px Poppins; color: #272A3C; }
+.f-tajuk { font: 600 17px/23px Poppins; color: #272A3C; }
+.f-isi { font: 500 15px/21px Poppins; color: #272A3C; }
+.f-kosong { font: 500 15px/21px Poppins; color: #5B647C; }
+.f-arahan { font: 600 15px/21px Poppins; color: #272A3C; }
+.f-sumber { font: 500 12px/17px Poppins; color: #5B647C; }
+.f-seksyen { font: 600 13px/18px Poppins; color: #5B647C; }
+.f-kepala { font: 600 15px/21px Poppins; color: #FFFFFF; }
+.f-butang { font: 600 16px/22px Poppins; color: #FFFFFF; }
+.f-pilihan { font: 500 15px/21px Poppins; color: #272A3C; }
+.w-butang { font: 600 13px/18px Poppins; color: #FFFFFF; }
+.f-butang.gelap, .w-butang.gelap { color: #272A3C; }
+.f-pilihan.putih, .f-sumber.putih { color: #FFFFFF; }
+.f-butang.padam, .w-butang.padam { color: #8B94AA; }
+.k-tajuk { font: 600 13px/17px Poppins; color: #FFFFFF; }
+.k-isi { font: 500 12px/16px Poppins; color: rgba(255, 255, 255, .86); }
+.f-isi.blok, .f-arahan.blok, .f-pilihan.blok { -webkit-line-clamp: 6; }
+.f-arahan.blok, #arahan { white-space: pre-wrap; tab-size: 2; }
+.semua.blok { -webkit-line-clamp: none; white-space: pre-wrap; tab-size: 2; }
+.t-isi.dua { -webkit-line-clamp: 2; }
+.t-isi.lima { -webkit-line-clamp: 5; }

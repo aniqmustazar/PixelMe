@@ -1,0 +1,5 @@
+{
+  "name": "PixelMe", "short_name": "PixelMe", "id": "/", "display": "standalone", "orientation": "portrait", "lang": "ms",
+  "background_color": "#E6EBF6", "theme_color": "#E6EBF6",
+  "icons": [{ "src": "/icon192.png", "sizes": "192x192", "type": "image/png" }, { "src": "/icon512.png", "sizes": "512x512", "type": "image/png" }]
+}

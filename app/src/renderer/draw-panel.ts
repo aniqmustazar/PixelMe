@@ -1,0 +1,90 @@
+import UI from '../../data/ui.json';
+import { peta, petak, type Papan } from './base.ts';
+import { butang, imej, type Ikon } from '../phone/draw.ts';
+import type { Saiz, Suis } from '../types.ts';
+import type { AksiPanel, DataPanel, PanelTelefon } from '../messages.ts';
+
+type Aksi = (a: AksiPanel) => void;
+const SUIS_TETAPAN: (string | [Suis | 'munculSendiri', string])[] = [
+  ['semua', 'Notifikasi'],
+  'Beritahu saya bila', ['siap', 'Tugas siap'], ['kebenaran', 'Perlukan Allow'], ['jawapan', 'Perlukan jawapan'], ['ralat', 'Ada ralat'],
+  'Daripada', ['claude-code', 'Claude Code'], ['codex', 'Codex'], ['claude-chat', 'Claude chat'], ['chatgpt', 'ChatGPT'],
+  'Telefon', ['telefon', 'Hantar ke telefon'], ['jawabTelefon', 'Jawab dari telefon'],
+  'Lain-lain', ['munculSendiri', 'Muncul sendiri bila buka app AI'],
+];
+
+export function saizPanel(d: DataPanel): { w: number; h: number } {
+  if (d.jenis === 'menu') return { w: 126, h: 116 };
+  if (d.jenis === 'telefon') return d.telefon.cara === 'qr' ? { w: 126, h: 88 + d.telefon.qr.length * 2 } : { w: 136, h: d.telefon.cara === 'tiada' ? 43 : 65 };
+  if (d.jenis === 'tetapan') return { w: 136, h: 19 + SUIS_TETAPAN.reduce((n, r) => n + (typeof r === 'string' ? 11 : 13), 0) + 4 };
+  const { baris, jumlah } = d.senarai;
+  return { w: 136, h: jumlah ? 19 + baris.length * 21 + (jumlah > baris.length ? 9 : 0) + 3 : 43 };
+}
+
+export function lukisPanel(p: Papan, d: DataPanel, aksi: Aksi): void {
+  const { w, h } = saizPanel(d);
+  if (d.jenis === 'menu') return menu(p, d.mod === 'solo', d.saiz, aksi);
+  p.gambar(petak('panel_kepala', w, 15), 0, 0); p.gambar(petak('panel_badan', w, h - 15), 0, 15);
+  if (d.jenis === 'telefon') return telefon(p, w, d.telefon, aksi);
+  let y = 19;
+  if (d.jenis === 'senarai') {
+    const { baris, jumlah } = d.senarai;
+    p.teks(`Belum selesai (${jumlah})`, 't-kepala', 6, 1, w - 12, 13);
+    if (!jumlah) { p.teks('Tiada tugas tertunggak.', 't-isi', 6, 19, w - 12, 9); p.teks('Hantar prompt baru bila-bila masa.', 't-sumber', 6, 28, w - 12, 7); }
+    for (const [i, b] of baris.entries()) {
+      if (i) p.titik(6, y - 2, w - 12);
+      p.gambar(peta(b.ikon), 6, y + 3); p.teks(b.tajuk, 't-isi', 21, y, w - 27, 9); p.teks(b.keterangan, 't-sumber', 21, y + 9, w - 27, 7);
+      y += 21;
+    }
+    if (jumlah > baris.length) p.teks(`dan ${jumlah - baris.length} lagi`, 't-sumber', 21, y, w - 27, 7);
+    return;
+  }
+  p.teks('Tetapan notifikasi', 't-kepala', 6, 1, w - 12, 13);
+  for (const r of SUIS_TETAPAN) {
+    if (typeof r === 'string') { p.titik(6, y + 1, w - 12); p.teks(r, 't-seksyen', 7, y + 3, w - 14, 7); y += 11; continue; }
+    const [suis, label] = r, on = suis === 'munculSendiri' ? d.tetapan.munculSendiri : d.tetapan.notifikasi[suis];
+    const e = p.butang(label, 4, y, w - 8, 13, () => aksi({ jenis: 'suis', suis }), { suis: on });
+    sorot(p, e, 4, y, w - 8, 13);
+    p.teks(label, 't-isi', 7, y, 104, 13, e); p.gambar(peta(on ? 'suis_on' : 'suis_off'), 112, y + 2);
+    y += 13;
+  }
+}
+
+/** Dilukis selepas garis fokus didaftar, jadi hanya isi bahagian dalam bila ada fokus. */
+function sorot(p: Papan, e: HTMLElement, x: number, y: number, w: number, h: number): void {
+  p.gambar(() => (e.matches(':hover') && !e.matches(':focus-visible') ? petak('sorot', w, h) : null), x, y);
+}
+
+function telefon(p: Papan, w: number, d: PanelTelefon, aksi: Aksi): void {
+  p.teks(d.cara === 'disambung' ? 'Telefon' : 'Sambung telefon', 't-kepala', 6, 1, w - 12, 13);
+  if (d.cara === 'tiada') { p.teks('Rumah belum dipasang.', 't-isi', 6, 19, w - 12, 9); p.teks('Minta Claude Code pasang dahulu.', 't-sumber', 6, 28, w - 12, 7); return; }
+  if (d.cara === 'disambung') {
+    p.gambar(imej('telefon'), 7, 22); p.teks('iPhone disambung', 't-isi', 23, 19, 106, 9); p.teks(d.kata, 't-sumber', 23, 28, 106, 7);
+    for (const [x, lebar, teks, jenis] of [[7, 63, 'Hantar ujian', 'ujian'], [73, 56, 'Putuskan', 'putuskan']] as const) { butang(p, x, 41, lebar, 18, teks, null, jenis === 'ujian', false); p.butang(teks, x, 41, lebar, 18, () => aksi({ jenis })); }
+    return;
+  }
+  const n = d.qr.length, q = n * 2, x0 = (w - q) / 2, l = 29 + q;
+  d.qr.forEach((r, y) => [...r].forEach((c, x) => { if (c === '1') p.segi(UI.palet.I, x0 + x * 2, 23 + y * 2, 2, 2); }));
+  ['1. Imbas dengan kamera iPhone.', '2. Kongsi, Add to Home Screen.', '3. Buka PixelMe di telefon.'].forEach((t, i) => p.teks(t, 't-isi', 7, l + i * 10, w - 12, 9));
+  p.titik(6, l + 33, w - 12); p.gambar(imej('laptop'), 7, l + 38); p.teks('Menunggu telefon', 't-sumber', 22, l + 38, 96, 11);
+}
+
+function menu(p: Papan, solo: boolean, saiz: Saiz, aksi: Aksi): void {
+  p.gambar(petak('bingkai', 126, 116), 0, 0);
+  const baris = (y: number, ikon: Ikon, teks: string, a: AksiPanel) => {
+    const e = p.butang(teks, 4, y, 118, 17, () => aksi(a));
+    sorot(p, e, 4, y, 118, 17); p.gambar(imej(ikon), 7, y + 3, { tekan: e }); p.teks(teks, 't-isi', 23, y, 96, 17, e);
+  };
+  baris(5, solo ? 'hati' : 'solo', solo ? 'Tukar ke mod couple' : 'Tukar ke mod solo', { jenis: 'mod' });
+  baris(22, 'senarai', 'Senarai tugas', { jenis: 'senarai' });
+  baris(39, 'loceng', 'Tetapan notifikasi', { jenis: 'tetapan' });
+  baris(56, 'telefon', 'Sambung telefon', { jenis: 'telefon' });
+  p.gambar(peta('saiz'), 7, 76); p.teks('Saiz avatar', 't-isi', 23, 73, 56, 17);
+  for (const [s, x, nama] of [['K', 80, 'Kecil'], ['S', 93, 'Sederhana'], ['B', 106, 'Besar']] as const) {
+    p.gambar(petak(s === saiz ? 'cip_pilih' : 'cip', 12, 13), x, 75);
+    const e = p.butang(`Saiz ${nama}`, x, 75, 12, 13, () => aksi({ jenis: 'saiz', saiz: s }));
+    e.setAttribute('aria-pressed', String(s === saiz)); p.teks(s, s === saiz ? 't-cip pilih' : 't-cip', x, 75, 12, 13, e);
+  }
+  p.titik(6, 91, 114);
+  baris(94, 'tutup', 'Tutup PixelMe', { jenis: 'tutup' });
+}

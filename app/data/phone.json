@@ -1,0 +1,16 @@
+{
+  "skrin": {"lebar":390,"tinggi":844,"skala":3,"atas":47,"bawah":34},
+  "widget": {"kecil":[158,158],"sederhana":[338,158],"besar":[338,354],"kunci":[160,72]},
+  "zAvatar": {"solo":8,"couple":6,"widget":4,"kunci":2},
+  "dinding": "#E6EBF6",
+  "lantai": "#D3DAEB",
+  "peta": {
+    "telefon": ["..KKKKKKK..","..KBKKKBK..","..KABBBBK..","..KABBBBK..","..KABBBBK..","..KABBBBK..","..KABBBBK..","..KABBBDK..","..KABBBDK..","..KBWWWDK..","..KKKKKKK.."],
+    "laptop": ["...........",".KKKKKKKKK.",".KAAAAAAAK.",".KABBBBBDK.",".KABBBBBDK.",".KABBBBBDK.",".KDDDDDDDK.",".KKKKKKKKK.","KWSSSSSSSJK","KJJJJJJJJJK",".KKKKKKKKK."],
+    "laptop_putus": ["...........",".KKKKKKKKK.",".KSSSSSSSK.",".KSRJJJRHK.",".KSJRJRJHK.",".KSJJRJJHK.",".KSJRJRJHK.",".KKKKKKKKK.","KWSSSSSSSJK","KJJJJJJJJJK",".KKKKKKKKK."],
+    "hantar": ["....W....","...WWW...","..WWWWW..",".WWWWWWW.","WWWWWWWWW","...WWW...","...WWW...","...WWW...","...WWW..."],
+    "buka": ["......BBBBB","KKKKK...BBB","KWWW...BB.B","KWW...BB..B","KW...BB....","KW..BB..WK.","KW.....WWK.","KWW...WWWK.","KWWWWWWWWK.","KSSSSSSSSK.","KKKKKKKKKK."],
+    "segar": ["...BBBB..B.",".BBB..BBBB.",".BB....BBB.","BB....BBBB.","BB.........","BB.........","BB.......BB",".BB.....BB.",".BBB...BBB.","...BBBBB...","..........."],
+    "medan": [".KKKKKKK.","KSSSSSSSK","KSWWWWWWK","KSWWWWWWK","KSWWWWWWK","KSWWWWWWK","KSWWWWWWK","KSWWWWWWK",".KKKKKKK."]
+  }
+}

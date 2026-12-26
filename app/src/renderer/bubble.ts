@@ -1,0 +1,17 @@
+import { hantar, Papan, sediaFon, terima } from './base.ts';
+import { lukisBubble, saizBubble } from './draw-bubble.ts';
+import { susunBubble } from '../layout.ts';
+
+const papan = new Papan(document.body);
+await sediaFon();
+terima('bubble:papar', ({ no, bubble, butang, jumlah, G }) => {
+  const ukuran = bubble && saizBubble(bubble, G.sf), s = susunBubble(G, ukuran, butang);
+  if (!s) papan.kosong();
+  else {
+    const siap = papan.mula(s.tetingkap.w, s.tetingkap.h, G.sf);
+    lukisBubble(papan, s, bubble, ukuran, jumlah, { bubble: () => hantar('bubble:klik', bubble!.id), hamburger: () => hantar('bubble:hamburger') });
+    siap();
+  }
+  hantar('bubble:susun', { no, susunan: s });
+});
+hantar('bubble:sedia');

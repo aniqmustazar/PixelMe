@@ -1,0 +1,72 @@
+{
+  "name": "pixelme",
+  "productName": "PixelMe",
+  "version": "1.0.0",
+  "description": "Avatar piksel yang tunjuk apa yang AI sedang buat",
+  "author": "PixelMe",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check:sprites": "node scripts/check-sprites.mjs",
+    "build": "tsc -p . && node scripts/build.mjs",
+    "start": "npm run build && electron .",
+    "test": "node --test \"tests/*.test.ts\"",
+    "test:hook": "node scripts/test-hook.mjs",
+    "test:phone": "npm run build && node tests/screen/phone.mjs",
+    "sim": "node scripts/sim.mjs",
+    "build:helper": "node scripts/build-helper.mjs",
+    "hook:install": "node scripts/hook.mjs pasang",
+    "hook:remove": "node scripts/hook.mjs buang",
+    "icons": "node scripts/icons.mjs",
+    "installer": "npm run build && npm run build:helper && electron-builder --win nsis --x64 --publish never"
+  },
+  "devDependencies": {
+    "@fontsource/poppins": "5.3.1",
+    "@types/node": "26.6.12",
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0",
+    "esbuild": "0.28.2",
+    "qrcode-generator": "2.0.4",
+    "tweetnacl": "1.0.3",
+    "typescript": "7.1.2"
+  },
+  "main": "dist/main.cjs",
+  "build": {
+    "appId": "com.pixelme.app",
+    "productName": "PixelMe",
+    "electronLanguages": [
+      "en-US"
+    ],
+    "directories": {
+      "output": "../out/installer",
+      "buildResources": "build"
+    },
+    "files": [
+      "dist/**",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "../helper/bin/pixelme-helper.exe",
+        "to": "helper/pixelme-helper.exe"
+      }
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "build/icon.ico",
+      "signExecutable": false
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "artifactName": "PixelMe-Setup.${ext}",
+      "shortcutName": "PixelMe",
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "deleteAppDataOnUninstall": true,
+      "include": "build/installer.nsh",
+      "differentialPackage": false
+    },
+    "compression": "store"
+  }
+}

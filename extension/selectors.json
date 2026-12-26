@@ -1,0 +1,13 @@
+{
+  "claude.ai": {
+    "henti": ["button[data-testid=\"chat-input-stop\"]", "button[data-testid=\"code-prompt-stop\"]"],
+    "jawapan": "[data-testid=\"assistant-message\"]"
+  },
+  "chatgpt.com": {
+    "henti": ["button[data-composer-primary-action][aria-label^=\"Stop\"]", "button[data-composer-primary-action]:has(path[d^=\"M4.5 5.75C4.5 5.05964\"])", "button[data-testid=\"stop-button\"]"],
+    "jawapan": "main",
+    "mod": "button[aria-label^=\"Switch mode\"]"
+  },
+  "setuju": "^(allow|always allow|approve|confirm|benarkan|sentiasa benarkan|luluskan|sahkan)\\b",
+  "tolak": "^(deny|decline|reject|cancel|don.t allow|not now|no\\b|tolak|batal|jangan)"
+}

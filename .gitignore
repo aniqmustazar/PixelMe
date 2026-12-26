@@ -1,0 +1,22 @@
+# Dependencies
+node_modules/
+
+# Build output
+/out/
+/app/dist/
+/helper/bin/
+/worker/public/
+/worker/.wrangler/
+
+# Secrets and logs
+.env
+.env.*
+.dev.vars
+*.pem
+*.log
+
+# Local only: prompts, notes, test evidence, original artwork, AI instructions
+/private/
+/Asset/
+/CLAUDE.md
+/.claude/

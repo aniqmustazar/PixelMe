@@ -1,0 +1,21 @@
+@font-face { font-family: Poppins; font-weight: 500; src: url(poppins-latin-500-normal.woff2) format('woff2'); }
+@font-face { font-family: Poppins; font-weight: 600; src: url(poppins-latin-600-normal.woff2) format('woff2'); }
+@font-face { font-family: Poppins; font-weight: 700; src: url(poppins-latin-700-normal.woff2) format('woff2'); }
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { background: transparent; overflow: hidden; user-select: none; cursor: default; font-family: Poppins; }
+canvas { display: block; position: absolute; left: 0; top: 0; }
+button { position: absolute; background: none; border: 0; outline: 0; appearance: none; font: inherit; text-align: left; }
+span { position: absolute; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+button:active > span:not(.t-lencana) { transform: translateY(var(--u)); }
+.ukur { position: absolute; visibility: hidden; left: 0; top: 0; width: 1000px; }
+.ukur span { position: static; display: block; width: max-content; }
+.ukur .blok { display: -webkit-box; }
+.t-tajuk { font: 600 14px/19px Poppins; color: #272A3C; }
+.t-isi { font: 500 13px/18px Poppins; color: #272A3C; }
+.t-sumber { font: 500 11px/15px Poppins; color: #5B647C; }
+.t-seksyen { font: 600 11px/15px Poppins; color: #5B647C; }
+.t-kepala { font: 600 13px/18px Poppins; color: #FFFFFF; }
+.t-lencana { font: 700 11px/15px Poppins; color: #FFFFFF; text-align: center; overflow: visible; }
+.t-cip { font: 600 11px/15px Poppins; color: #5B647C; text-align: center; }
+.t-cip.pilih { color: #FFFFFF; }
+.blok { white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }

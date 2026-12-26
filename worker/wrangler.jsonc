@@ -1,0 +1,13 @@
+{
+  // Nama sebenar (pixelme- + 10 aksara rawak) diberi oleh deploy.mjs dengan --name, dan tak disimpan dalam git.
+  "name": "pixelme-tempatan",
+  "main": "src/worker.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": { "enabled": false },
+  "send_metrics": false,
+  "assets": { "directory": "public", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
+  "durable_objects": { "bindings": [{ "name": "RUMAH", "class_name": "Rumah" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Rumah"] }]
+}
