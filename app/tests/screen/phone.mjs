@@ -53,7 +53,7 @@ h = helper('codex', minta('Bash', { command: 'npm install && node skrip-yang-pan
 // ---------- Putus ----------
 h = helper('codex', minta('Bash', { command: 'npm install' })); await nampak('npm install'); await taip('jangan hilang'); bash('scripts/stop-dev.sh'); r = await h; semak('PixelMe ditutup: helper senyap, exit 0', r.kod === 0 && r.k === '' && r.r === '');
 semak('telefon: Terputus, teks kekal, butang ditutup', await nampak('Terputus') && await iphone.js("document.getElementById('medan').value") === 'jangan hilang' && (await butang()) === '', await butang()); await gambar('terputus');
-w = await W({ family: 'medium' }); simpanW('sederhana-putus', w.widget); semak('widget semasa laptop tiada: gambar Terputus dari simpanan, tiada butang', !butangWidget(w.widget).length && !!w.widget.backgroundImage);
+w = await W({ family: 'medium' }); simpanW('sederhana-putus', w.widget); semak('widget semasa laptop tiada: gambar Terputus dari simpanan, butang segar sahaja', butangWidget(w.widget).map((b) => b.id).join() === 'segar:sederhana' && !!w.widget.backgroundImage);
 bash('scripts/run-dev.sh', '--abai-hadir', '--tunggu'); semak('PixelMe dibuka semula: telefon sambung sendiri', await nampak('Disambung', 12_000)); await nampak('Dah dijawab di laptop.'); await gambar('dah-dijawab'); await tekan('Tutup: Perlukan Allow');
 const avatar2 = await halaman('avatar'); await avatar2("pixelme.hantar('panel:aksi',{jenis:'telefon'});1"); await jeda(600); await avatar2("pixelme.hantar('panel:aksi',{jenis:'putuskan'});1"); semak('Putuskan: telefon keluar', await nampak('Sambungan tamat')); await gambar('tamat');
 semak('telefon tak simpan rahsia lagi', await iphone.js('localStorage.pixelme === undefined')); await iphone.js("location.hash='x'"); await jeda(800);
