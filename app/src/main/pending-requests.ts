@@ -1,10 +1,11 @@
-// Permintaan hook jawapan yang sedang ditahan. Tiada satu pun jalan di sini yang menghasilkan jawapan tanpa mesej `jawab` daripada telefon.
-import type { Peristiwa, Permukaan } from '../types.ts';
+// Permintaan hook jawapan yang sedang ditahan. Tiada satu pun jalan di sini yang menghasilkan jawapan tanpa user sendiri menekan: mesej `jawab` daripada telefon, atau butang dalam bubble dan panel Sesi Aktif.
+import type { BarisSesi, Peristiwa, Permukaan } from '../types.ts';
 import { PERMUKAAN } from '../types.ts';
-import { ALAT, NAMA_APP, tutupRahsia } from '../brain/text.ts';
+import type { Otak } from '../brain/brain.ts';
+import { ALAT, NAMA_APP, tempat, tutupRahsia } from '../brain/text.ts';
 import { HAD_ARAHAN, type JenisKad, type MesejJawab, type Sebab, type Soalan } from '../phone/messages.ts';
 import { idBaru } from '../phone/crypto.ts';
-import { T } from '../language.ts';
+import { T, type Teks } from '../language.ts';
 
 type Json = Record<string, unknown>;
 export interface Permintaan {
@@ -15,8 +16,8 @@ export interface Permintaan {
 export interface Keluaran { kod: 200 | 202 | 204; badan: string }
 export const LEPAS: Keluaran = { kod: 204, badan: '' };
 export const HAD_TUNGGU = 43_200_000 - 60_000;
-/** Dialog laptop terbuka serentak dengan hook, jadi tak perlu dilepaskan bila user ada. Terbukti dengan sesi sebenar 2026-12-25 hanya untuk kebenaran Claude di terminal. Codex menunggu hook. VS Code, soalan dan plan belum diuji, jadi dilepaskan. */
-const serentak = (p: Permintaan) => p.app === 'claude-code' && (p.peristiwa === 'Stop' || (p.permukaan === 'terminal' && jenisKad(p) === 'kebenaran'));
+/** Dialog laptop terbuka serentak dengan hook, jadi tak perlu dilepaskan bila user ada. Terbukti untuk kebenaran Claude di terminal (2026-12-25) dan VS Code (2026-12-27). Codex menunggu hook. App Claude, soalan dan plan belum diuji, jadi dilepaskan. */
+const serentak = (p: Permintaan) => p.app === 'claude-code' && (p.peristiwa === 'Stop' || ((p.permukaan === 'terminal' || p.permukaan === 'vscode') && jenisKad(p) === 'kebenaran'));
 
 const objek = (v: unknown): v is Json => !!v && typeof v === 'object' && !Array.isArray(v);
 const teks = (v: unknown, n: number) => (typeof v === 'string' ? v.slice(0, n) : '');
@@ -66,6 +67,25 @@ export function butiran(p: Permintaan): { isi: string; arahan: string; penuh: bo
   }
 }
 
+/** Kebenaran yang arahan penuhnya muat dalam bubble dan panel laptop, jadi boleh dijawab di situ. Null: hanya di sesi itu. */
+export function ringkas(p: Permintaan): { isi: string; arahan: string } | null {
+  if (jenisKad(p) !== 'kebenaran') return null;
+  const { isi, arahan, penuh } = butiran(p); return penuh && arahan && arahan.length <= 200 && arahan.split('\n').length <= 5 ? { isi, arahan } : null;
+}
+/** Permintaan bagi bubble ini, supaya butangnya tak pernah menjawab permintaan yang lain. `id` bubble bermula dengan sesi dan kunci. */
+export const untukBubble = (tahan: [string, Permintaan][], id: string): [string, Permintaan] | undefined => tahan.find(([, p]) => id.startsWith(`${p.app}:${p.sesi}#${p.kunci}#`));
+/** Baris panel Sesi Aktif. Yang memerlukan user di atas. */
+export function barisSesi(terbuka: ReturnType<Otak['terbuka']>, tahan: [string, Permintaan][]): BarisSesi[] {
+  const semua = terbuka.map((s): BarisSesi => {
+    const p = tahan.find(([, p]) => `${p.app}:${p.sesi}` === s.sesi && ringkas(p)), k = p ? 'kebenaran' : s.k, app = NAMA_APP[s.app];
+    return { sesi: s.sesi, ikon: k === 'rehat' ? 'siap' : k, tajuk: s.tajuk || s.projek || app, keterangan: `${app} · ${tempat(s.app, s.permukaan)} · ${T(KATA[k])}`, ...(p ? { izin: { id: p[0], arahan: ringkas(p[1])!.arahan } } : {}) };
+  });
+  const perlu = (b: BarisSesi) => b.ikon === 'kebenaran' || b.ikon === 'jawapan'; return [...semua.filter(perlu), ...semua.filter((b) => !perlu(b))];
+}
+const KATA: Record<ReturnType<Otak['terbuka']>[number]['k'], Teks> = { kebenaran: 'tunggu kebenaran', jawapan: 'tunggu jawapan', kerja: 'sedang buat', fikir: 'sedang fikir', rehat: 'rehat' };
+/** Beritahu otak bahawa permintaan itu baru dijawab melalui PixelMe. */
+export const dahDijawab = (p: Permintaan): Peristiwa => ({ v: 1, app: p.app, permukaan: p.permukaan, sesi: p.sesi, projek: p.projek, jenis: p.peristiwa === 'Stop' ? 'prompt' : 'dijawab', kunci: p.kunci, masa: Date.now() });
+
 const j = (o: object): Keluaran => ({ kod: 200, badan: JSON.stringify(o) });
 const DARI = 'User tulis dari telefon: ';
 /** JSON untuk hook. Null kalau jawapan itu tak padan dengan permintaan. */
@@ -83,20 +103,24 @@ export function bentuk(p: Permintaan, m: Pick<MesejJawab, 'buat' | 'teks' | 'pil
   }
   if (jenis !== 'kebenaran' && jenis !== 'plan') return null;
   if (m.buat === 'allow') return !butiran(p).penuh ? null : putus(jenis === 'plan' ? { behavior: 'allow', updatedInput: p.input } : { behavior: 'allow' });
-  if (m.buat === 'tak') return putus({ behavior: 'deny', message: 'User tak benarkan (dari telefon).' });
+  if (m.buat === 'tak') return putus({ behavior: 'deny', message: 'User tak benarkan (dari PixelMe).' });
   return m.buat === 'teks' ? putus({ behavior: 'deny', message: DARI + m.teks }) : null;
 }
 
 interface Ditahan { p: Permintaan; jawab: (k: Keluaran) => void }
-export interface OpsyenTunggu { boleh: () => boolean; hidup: (pid: number) => boolean; /** Saat sejak input terakhir, dibundar ke bawah. */ diam: () => number; berubah: () => void; abaiHadir?: boolean }
+export interface OpsyenTunggu {
+  /** Telefon boleh menjawab. */ telefon: () => boolean; /** Butangnya ada pada laptop. */ laptop: (p: Permintaan) => boolean; /** Tetingkap sesi itu sedang di depan, jadi user akan menjawab di situ. */ diDepan: (p: Permintaan) => boolean;
+  hidup: (pid: number) => boolean; /** Saat sejak input terakhir, dibundar ke bawah. */ diam: () => number; berubah: () => void; abaiHadir?: boolean;
+}
 export class Tunggu {
   private semuaTahan = new Map<string, Ditahan>();
   private o: OpsyenTunggu;
   constructor(o: OpsyenTunggu) { this.o = o; }
 
+  private boleh(p: Permintaan): boolean { return this.o.telefon() || this.o.laptop(p); }
   /** Pulangkan id kalau ditahan. Kalau tidak, `jawab` dah dipanggil dengan 204. */
   tambah(p: Permintaan, jawab: (k: Keluaran) => void): string | null {
-    if (!this.o.boleh() || !jenisKad(p)) { jawab(LEPAS); return null; }
+    if (!jenisKad(p) || !this.boleh(p)) { jawab(LEPAS); return null; }
     if (p.peristiwa === 'Stop') this.lepaskan((x) => x.peristiwa === 'Stop' && x.sesi === p.sesi && x.app === p.app);
     const id = idBaru(); this.semuaTahan.set(id, { p, jawab }); this.o.berubah(); return id;
   }
@@ -123,7 +147,7 @@ export class Tunggu {
     if (!this.semuaTahan.size) return;
     const inputPasti = kini - (this.o.diam() + 1) * 1000; // input terakhir berlaku pada atau selepas saat ini
     this.lepaskan((p) => kini - p.masa >= HAD_TUNGGU || (p.pid > 0 && !this.o.hidup(p.pid))
-      || (!this.o.abaiHadir && !serentak(p) && inputPasti > p.masa));
+      || !this.boleh(p) || (!this.o.abaiHadir && !serentak(p) && (this.o.laptop(p) ? this.o.diDepan(p) && (!this.o.telefon() || inputPasti > p.masa) : inputPasti > p.masa)));
   }
   lepaskan(pilih: (p: Permintaan) => boolean = () => true): void {
     let n = 0; for (const [id, x] of [...this.semuaTahan]) if (pilih(x.p)) { this.semuaTahan.delete(id); x.jawab(LEPAS); n++; }

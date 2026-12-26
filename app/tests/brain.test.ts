@@ -131,3 +131,10 @@ test('permukaan yang diteka (Codex daemon) kekal ikut masa prompt dihantar', () 
   h('prompt', { ...c, permukaan: 'vscode' }); h('perlu_allow', { ...c, permukaan: 'terminal', teks: 'npm i' });
   assert.match(o.bubble(kini())!.sumber, /luluskan di VS Code/);
 });
+
+test('bunyi dan notifikasi Windows: setiap notis sekali sahaja, ikut suis', () => {
+  const { o, h, n } = mula(), jenis = () => o.baru().map((b) => `${b.sesi} ${b.jenis}`);
+  h('prompt'); assert.deepEqual(jenis(), []); h('perlu_allow', { kunci: 'k' }); assert.deepEqual(jenis(), ['claude-code:a kebenaran']); h('perlu_allow', { kunci: 'k' }); assert.deepEqual(jenis(), []);
+  h('siap'); assert.deepEqual(jenis(), ['claude-code:a siap']); assert.deepEqual(jenis(), []);
+  n.kebenaran = false; h('prompt'); h('perlu_allow', { kunci: 'k' }); assert.deepEqual(jenis(), []); n.kebenaran = true; assert.deepEqual(jenis(), [], 'suis dihidupkan kemudian: tiada bunyi lewat');
+});

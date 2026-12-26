@@ -38,11 +38,14 @@ export interface Peristiwa {
 export type Keadaan = 'PERLU' | 'KERJA' | 'FIKIR' | 'RELAKS';
 export type JenisBubble = 'siap' | 'kebenaran' | 'jawapan' | 'ralat';
 export interface IsiBubble { id: string; jenis: JenisBubble; tajuk: string; isi: string; sumber: string }
-export interface PaparBubble extends IsiBubble { mini: boolean }
+/** `izin`: id permintaan yang boleh dijawab dengan Benarkan atau Tak. */
+export interface PaparBubble extends IsiBubble { mini: boolean; izin?: string }
 export interface BarisSenarai { ikon: 'fikir' | 'kerja' | 'kebenaran' | 'jawapan'; tajuk: string; keterangan: string }
+/** Satu baris panel Sesi Aktif. `izin`: permintaan yang boleh dijawab terus, dengan arahan penuhnya. */
+export interface BarisSesi { sesi: string; ikon: JenisBubble | 'fikir' | 'kerja'; tajuk: string; keterangan: string; izin?: { id: string; arahan: string } }
 export interface Senarai { jumlah: number; baris: BarisSenarai[] }
 
-export const SUIS = ['semua', 'siap', 'kebenaran', 'jawapan', 'ralat', 'claude-code', 'codex', 'claude-chat', 'chatgpt', 'telefon', 'jawabTelefon'] as const;
+export const SUIS = ['semua', 'siap', 'kebenaran', 'jawapan', 'ralat', 'claude-code', 'codex', 'claude-chat', 'chatgpt', 'bunyi', 'walauTutup', 'telefon', 'jawabTelefon'] as const;
 export type Suis = (typeof SUIS)[number];
 export type Notifikasi = Record<Suis, boolean>;
 export interface Tetapan { bahasa: PilihanBahasa; saiz: Saiz; kedudukan: { x: number; y: number } | null; munculSendiri: boolean; notifikasi: Notifikasi }

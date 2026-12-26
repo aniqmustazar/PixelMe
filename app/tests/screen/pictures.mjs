@@ -16,7 +16,7 @@ tulis('jahat.svg', `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://
 tulis('palsu.png', 'ini bukan gambar'); const kecil = tulisPng(8, 8, Buffer.alloc(256, 200)); for (let i = 0; i < 25; i++) tulis(`k${i}.png`, kecil);
 
 const tahan = []; let n = 0;
-const siap = async (t) => { await peristiwa('claude-code', 'prompt', { tajuk: 'Tunjuk gambar' }); await nampak('Sedang fikir'); tahan.push(helper('claude', { hook_event_name: 'Stop', last_assistant_message: t, cwd: folder })); await peristiwa('claude-code', 'siap', { teks: 'Siap.' }); await nampak('Nak betulkan'); n++; };
+const siap = async (t) => { await peristiwa('claude-code', 'prompt', { tajuk: 'Tunjuk gambar' }); await nampak('Sedang fikir'); tahan.push(helper('claude', { hook_event_name: 'Stop', last_assistant_message: t, cwd: folder })); await peristiwa('claude-code', 'siap', { teks: 'Siap.' }); await nampak('Balas Claude Code'); n++; };
 const panel = async () => { await tekan('Tutup: Siap!'); await tekan('Sesi Aktif'); await tekan('Tunjuk gambar'); await nampak(`Jawapan ${n} daripada ${n}`); }, tutup = async () => { await tekan('Sesi Aktif'); await tekan('Sesi Aktif'); };
 const G = () => iphone.js("[...document.querySelectorAll('#arahan .j-gambar img')].map(e=>({w:Math.round(e.offsetWidth),h:Math.round(e.offsetHeight),nw:e.naturalWidth,jenis:e.src.slice(5,15),ada:e.complete&&e.naturalWidth>0}))"), ada = (k) => nampak(async () => { const g = await G(); return g.length === k && g.every((x) => x.ada); }, 12_000);
 const isi = () => iphone.js("document.getElementById('arahan').innerText");

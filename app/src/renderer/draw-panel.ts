@@ -1,8 +1,10 @@
 import UI from '../../data/ui.json';
+import { zUI } from '../../data/drawing.js';
 import { peta, petak, type Papan } from './base.ts';
-import { butang, imej, suisBahasa, type Ikon } from '../phone/draw.ts';
+import { butangIzin } from './draw-bubble.ts';
+import { butang, imej, regang, suisBahasa, ukur, type Ikon } from '../phone/draw.ts';
 import { bahasa, T, type Teks } from '../language.ts';
-import type { Saiz, Suis } from '../types.ts';
+import type { BarisSesi, Saiz, Suis } from '../types.ts';
 import type { AksiPanel, DataPanel, PanelTelefon } from '../messages.ts';
 
 type Aksi = (a: AksiPanel) => void;
@@ -10,11 +12,16 @@ const SUIS_TETAPAN: (Teks | [Suis | 'munculSendiri', Teks])[] = [
   ['semua', 'Notifikasi'],
   'Beritahu saya bila', ['siap', 'Tugas siap'], ['kebenaran', 'Perlukan kebenaran'], ['jawapan', 'Perlukan jawapan'], ['ralat', 'Ada ralat'],
   'Daripada', ['claude-code', 'Claude Code'], ['codex', 'Codex'], ['claude-chat', 'Claude chat'], ['chatgpt', 'ChatGPT'],
+  'Laptop', ['bunyi', 'Bunyi'], ['walauTutup', 'Beritahu walaupun ditutup'],
   'Telefon', ['telefon', 'Hantar ke telefon'], ['jawabTelefon', 'Jawab dari telefon'],
   'Lain-lain', ['munculSendiri', 'Muncul sendiri bila buka app AI'],
 ];
 
-export function saizPanel(d: DataPanel): { w: number; h: number } {
+const HAD_SESI = 8, LEBAR_SESI = 160;
+/** Tinggi arahan dalam baris sesi, dalam u. */
+const tinggiArahan = (b: BarisSesi, sf: number): number => (b.izin ? ukur({ Z: zUI(sf), sf }, b.izin.arahan, 't-isi semua', LEBAR_SESI - 38).h : 0);
+export function saizPanel(d: DataPanel, sf: number): { w: number; h: number } {
+  if (d.jenis === 'sesi') return { w: LEBAR_SESI, h: d.sesi.length ? 19 + d.sesi.slice(0, HAD_SESI).reduce((n, b) => n + 21 + (b.izin ? tinggiArahan(b, sf) + 30 : 0), 0) + (d.sesi.length > HAD_SESI ? 9 : 0) + 3 : 43 };
   if (d.jenis === 'menu') return { w: 126, h: 133 };
   if (d.jenis === 'telefon') return d.telefon.cara === 'qr' ? { w: 126, h: 88 + d.telefon.qr.length * 2 } : { w: 136, h: d.telefon.cara === 'tiada' ? 43 : 65 };
   if (d.jenis === 'tetapan') return { w: 136, h: 19 + SUIS_TETAPAN.reduce((n, r) => n + (typeof r === 'string' ? 11 : 13), 0) + 4 };
@@ -23,10 +30,11 @@ export function saizPanel(d: DataPanel): { w: number; h: number } {
 }
 
 export function lukisPanel(p: Papan, d: DataPanel, aksi: Aksi): void {
-  const { w, h } = saizPanel(d);
+  const { w, h } = saizPanel(d, p.sf);
   if (d.jenis === 'menu') return menu(p, d.mod === 'solo', d.saiz, aksi);
   p.gambar(petak('panel_kepala', w, 15), 0, 0); p.gambar(petak('panel_badan', w, h - 15), 0, 15);
   if (d.jenis === 'telefon') return telefon(p, w, d.telefon, aksi);
+  if (d.jenis === 'sesi') return sesi(p, w, d.sesi, aksi);
   let y = 19;
   if (d.jenis === 'senarai') {
     const { baris, jumlah } = d.senarai;
@@ -54,6 +62,22 @@ export function lukisPanel(p: Papan, d: DataPanel, aksi: Aksi): void {
 /** Dilukis selepas garis fokus didaftar, jadi hanya isi bahagian dalam bila ada fokus. */
 function sorot(p: Papan, e: HTMLElement, x: number, y: number, w: number, h: number): void {
   p.gambar(() => (e.matches(':hover') && !e.matches(':focus-visible') ? petak('sorot', w, h) : null), x, y);
+}
+
+function sesi(p: Papan, w: number, semua: BarisSesi[], aksi: Aksi): void {
+  let y = 19; p.teks(`${T('Sesi Aktif')} (${semua.length})`, 't-kepala', 6, 1, w - 12, 13);
+  if (!semua.length) { p.teks(T('Tiada sesi AI yang terbuka.'), 't-isi', 6, 19, w - 12, 9); p.teks(T('Hantar prompt baru bila-bila masa.'), 't-sumber', 6, 28, w - 12, 7); }
+  for (const [i, b] of semua.slice(0, HAD_SESI).entries()) {
+    if (i) p.titik(6, y - 2, w - 12);
+    const e = p.butang(T('Pergi ke {tajuk}', { tajuk: b.tajuk }), 4, y, w - 8, 18, () => aksi({ jenis: 'buka', sesi: b.sesi }), { id: `buka:${b.sesi}` }); sorot(p, e, 4, y, w - 8, 18);
+    p.gambar(peta(b.ikon), 6, y + 3); p.teks(b.tajuk, 't-isi', 21, y, w - 42, 9); p.teks(b.keterangan, 't-sumber', 21, y + 9, w - 42, 7); p.gambar(imej('buka'), w - 17, y + 3, { tekan: e }); y += 21;
+    if (b.izin) {
+      const { id, arahan } = b.izin, h = tinggiArahan(b, p.sf);
+      p.gambar(regang('medan', w - 27, h + 6), 21, y - 1); p.teks(arahan, 't-isi blok semua', 26, y + 2, w - 38, h);
+      butangIzin(p, 21, y + h + 8, [65, 65], id, arahan, (x) => aksi({ jenis: 'izin', ...x })); y += h + 30;
+    }
+  }
+  if (semua.length > HAD_SESI) p.teks(T('dan {n} lagi', { n: semua.length - HAD_SESI }), 't-sumber', 21, y, w - 27, 7);
 }
 
 function telefon(p: Papan, w: number, d: PanelTelefon, aksi: Aksi): void {

@@ -10,7 +10,7 @@ import { Tunggu } from '../src/main/pending-requests.ts';
 import { milikJawab, buang, pasang } from '../src/main/hook-files.ts';
 
 const exe = resolve(import.meta.dirname, '../../helper/bin/pixelme-helper.exe'), dir = mkdtempSync(join(tmpdir(), 'pixelme-'));
-let boleh = true; const tunggu = new Tunggu({ boleh: () => boleh, hidup: () => true, diam: () => 999, berubah: () => undefined });
+let boleh = true; const tunggu = new Tunggu({ telefon: () => boleh, laptop: () => false, diDepan: () => true, hidup: () => true, diam: () => 999, berubah: () => undefined });
 const { port, pelayan } = await mulaPelayan({ token: 't', asalExtension: 'chrome-extension://x', pada: () => undefined, port: 47816, tunggu: (p, jawab) => { const id = tunggu.tambah(p, jawab); return () => { if (id) tunggu.buang(id); }; } });
 const tulisRuntime = (d: string, p = port) => writeFileSync(join(d, 'runtime.json'), JSON.stringify({ port: p, token: 't', pid: process.pid })); tulisRuntime(dir);
 after(() => { pelayan.close(); rmSync(dir, { recursive: true }); });

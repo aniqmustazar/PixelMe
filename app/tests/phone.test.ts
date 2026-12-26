@@ -21,7 +21,7 @@ function sedia() {
   const trafik: Record<string, unknown>[] = [], log: string[] = [], push: { url: string; ttl: string }[] = [], minta: string[] = [], x = { diam: 999, kod: 201, bahasa: LALAI };
   writeFileSync(join(dir, 'rumah.json'), JSON.stringify({ alamat: 'https://pixelme-uji.contoh.workers.dev', rahsia: rahsiaLaptop }));
   const terima = (p: Peristiwa) => { otak.terima(p, Date.now()); tunggu.bergerak(p); t.kemaskini(Date.now()); };
-  const tunggu = new Tunggu({ boleh: () => t.disambung, hidup: () => true, diam: () => x.diam, berubah: () => t.kemaskini(Date.now()) });
+  const tunggu = new Tunggu({ telefon: () => t.disambung, laptop: () => true, diDepan: () => false, hidup: () => true, diam: () => x.diam, berubah: () => t.kemaskini(Date.now()) });
   const buat = () => { const t = new Telefon({ dir, otak, tunggu, mod: () => 'solo', notifikasi: () => notif, terima, lukis: async (k, d) => ({ png: `gambar ${k}`, putus: 'putus', kotak: d.kad ? [{ x: 1, y: 2, w: 3, h: 4, id: d.kad.id, buat: 'tak' }] : [] }), rajah: async (kod) => { if (kod === 'rosak') throw new Error('rosak'); return { png: 'cG5n', w: 10, h: 20 }; }, gambar: async (jalan, folder) => { minta.push(`${folder}|${jalan}`); if (jalan.includes('tiada')) throw new Error('tiada'); return { png: '/9j/', w: 30, h: 40 }; }, berubah: () => undefined, log: (s) => log.push(s), bahasa: { baca: () => x.bahasa, tukar: (b) => { if (b.pada > x.bahasa.pada) { x.bahasa = b; setBahasa(b.kod); t.kemaskini(Date.now()); } } },
     sulit: { tutup: (s) => Buffer.from(s).toString('hex'), buka: (s) => Buffer.from(s, 'hex').toString() }, ambil: (async (u: string, o: { headers: Record<string, string> }) => { if (!x.kod) throw new Error('tiada internet'); push.push({ url: u, ttl: o.headers['TTL']! }); return new Response(null, { status: x.kod }); }) as unknown as typeof fetch });
     (t as unknown as { jambatan: object }).jambatan = { mula() {}, henti() {}, segera() {}, hantar: (m: Record<string, unknown>) => trafik.push(m) }; return t; };
@@ -147,4 +147,9 @@ test('simpanan: fail terkunci sekejap dicuba semula, dan rahsia tak hilang kalau
   const s = sedia(); mkdirSync(join(s.dir, 'x')); writeFileSync(join(s.dir, 'x/rumah.json'), JSON.stringify({ alamat: 'https://a.workers.dev', rahsia: rahsiaBaru() })); mkdirSync(join(s.dir, 'x/telefon.json'));
   const t = new Telefon({ dir: join(s.dir, 'x'), log: (m: string) => s.log.push(m), sulit: { tutup: (y: string) => y, buka: (y: string) => y }, berubah() {} } as unknown as ConstructorParameters<typeof Telefon>[0]); (t as unknown as { aturSambungan(): void }).aturSambungan = () => undefined; t.mula();
   assert.ok(existsSync(join(s.dir, 'x/rumah.json')), 'rumah.json kekal bila simpanan gagal'); assert.match(s.log.join(), /simpanan gagal E/);
+});
+test('suis "Jawab dari telefon" OFF: permintaan yang ditahan untuk butang laptop tak boleh dijawab dari telefon', () => {
+  const s = sedia(), { tel } = s.pasang(); s.e('prompt'); s.e('perlu_allow', { kunci: 'Bash:1', teks: 'npm install' }); const k = s.tahan(); assert.equal(s.keadaan(tel).kad[0]!.boleh, 'jawab');
+  s.notif.jawabTelefon = false; s.t.kemaskini(Date.now()); const kad = s.keadaan(tel).kad[0]!; assert.equal(kad.boleh, 'laptop'); tel.hantar(jawab(kad.id));
+  assert.equal(tel.terima().filter((m): m is MesejHasil => m.t === 'hasil').at(-1)!.sebab, 'laptop'); assert.deepEqual([k, s.tunggu.ada], [[], true]);
 });

@@ -7,7 +7,7 @@ const papan = new Papan(document.body);
 await sediaFon();
 terima('panel:papar', ({ bahasa, data, sf }) => {
   setBahasa(bahasa);
-  const { w, h } = saizPanel(data), u = zUI(sf) / sf, siap = papan.mula(w * u, h * u, sf);
+  const { w, h } = saizPanel(data, sf), u = zUI(sf) / sf, siap = papan.mula(w * u, h * u, sf);
   lukisPanel(papan, data, (a) => hantar('panel:aksi', a)); siap();
   hantar('panel:saiz', { w, h });
 });

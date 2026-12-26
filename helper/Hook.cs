@@ -1,7 +1,7 @@
 using System; using System.Collections; using System.Collections.Generic; using System.Diagnostics; using System.IO; using System.Net.Sockets;
 using System.Security.Cryptography; using System.Text; using System.Text.RegularExpressions; using System.Threading; using System.Web.Script.Serialization;
 
-/// <summary>Tukar satu peristiwa hook kepada bentuk PixelMe. Jalan tak pernah mencetak. Jawab hanya mencetak apa yang user hantar dari telefon.</summary>
+/// <summary>Tukar satu peristiwa hook kepada bentuk PixelMe. Jalan tak pernah mencetak. Jawab hanya mencetak apa yang user sendiri tekan atau tulis.</summary>
 static class Hook {
   static readonly DateTime Epoch = new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc);
   static string S(IDictionary<string, object> d, string k) { object v; return d != null && d.TryGetValue(k, out v) ? v as string ?? "" : ""; }
@@ -25,12 +25,13 @@ static class Hook {
   }
   static void Asas(Dictionary<string, object> p, IDictionary<string, object> o, string sumber, DateTime mula) {
     p["v"] = 1; p["app"] = sumber == "codex" ? "codex" : "claude-code"; p["sesi"] = S(o, "session_id"); p["masa"] = (long)(mula - Epoch).TotalMilliseconds;
-    string cwd = S(o, "cwd").TrimEnd('\\', '/'); if (cwd != "") p["projek"] = Potong(cwd.Substring(cwd.LastIndexOfAny(new[] { '\\', '/' }) + 1), 100);
+    // Folder asal projek. `cwd` bertukar bila AI masuk ke folder lain, jadi nama projek dan carian tetingkap akan tersasar.
+    string akar = sumber == "claude" ? Environment.GetEnvironmentVariable("CLAUDE_PROJECT_DIR") : null, cwd = (string.IsNullOrEmpty(akar) ? S(o, "cwd") : akar).TrimEnd('\\', '/'); if (cwd != "") p["projek"] = Potong(cwd.Substring(cwd.LastIndexOfAny(new[] { '\\', '/' }) + 1), 100);
     if (S(o, "agent_id") != "") p["agen"] = true;
     uint pid; bool teka; p["permukaan"] = Permukaan(sumber, out pid, out teka); if (teka) p["teka"] = true; else if (pid != 0) p["pid"] = pid;
   }
 
-  /// <summary>Hook jawapan: tahan sampai PixelMe membalas. Exit code 0 tanpa output, kecuali user benar-benar menjawab dari telefon.</summary>
+  /// <summary>Hook jawapan: tahan sampai PixelMe membalas. Exit code 0 tanpa output, kecuali user benar-benar menjawab dari telefon atau menekan butang di laptop.</summary>
   public static int Jawab(string sumber) {
     var mula = DateTime.UtcNow; var j = Serializer(); var o = Baca(j); if (o == null) return 0;
     string e = S(o, "hook_event_name"), alat = S(o, "tool_name"); if (e != "PermissionRequest" && e != "Stop" && e != "PreToolUse") return 0;

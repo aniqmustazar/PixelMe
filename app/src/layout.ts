@@ -44,8 +44,8 @@ export function susunBubble(G: Geometri, bubble: { w: number; h: number; mini: b
     const X0 = (G.kawasan.x - G.avatar.x) * sf, Y0 = (G.kawasan.y - G.avatar.y) * sf, Y1 = Y0 + G.kawasan.h * sf;
     let x = G.kumpulan[0] * Za - 18 * Z;
     if (x < X0) x = (G.kumpulan[1] + 1) * Za;
-    s.butang = { x, y: Math.round(jepit(30 * Za, Y0 + 4 * Z, Y1 - 13 * Z)) };
-    kotak.push({ x, y: s.butang.y - 4 * Z, w: 18 * Z, h: 17 * Z });
+    s.butang = { x, y: Math.round(jepit(30 * Za, Y0 + 4 * Z, Y1 - 32 * Z)) };
+    kotak.push({ x, y: s.butang.y - 4 * Z, w: 18 * Z, h: 36 * Z });
   }
   if (!kotak.length) return null;
   const x0 = Math.min(...kotak.map((k) => k.x)), y0 = Math.min(...kotak.map((k) => k.y));

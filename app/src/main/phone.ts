@@ -12,7 +12,7 @@ import { Jambatan } from './bridge.ts';
 import { tulisAtom } from './settings.ts';
 import { T, type PilihanBahasa } from '../language.ts';
 import { langgananSah, tolak, vapidBaru, type HasilTolak, type KunciVapid } from './web-push.ts';
-import { butiran, jenisKad, soalan, type Permintaan, type Tunggu } from './pending-requests.ts';
+import { butiran, dahDijawab, jenisKad, soalan, type Permintaan, type Tunggu } from './pending-requests.ts';
 
 const QR_SAH = 10 * 60_000, HAD_BALASAN = 10, PERLU: ReadonlySet<JenisKad> = new Set(['kebenaran', 'jawapan', 'plan']);
 interface Simpanan { alamat: string; rahsiaLaptop: string; rahsia: string | null; vapid: KunciVapid; langganan: Langganan | null; dilihat: number; /** Token lama di rumah belum dipadam. */ bersihkan: boolean }
@@ -128,7 +128,8 @@ export class Telefon {
 
   // ---------- Kad ----------
   kad(kini: number): { kad: KadTelefon; sesi: string; tahan: string | null }[] {
-    const tahan = new Map(this.o.tunggu.semua()), guna = new Set<string>(), hasil: { kad: KadTelefon; sesi: string; tahan: string | null; susun: number }[] = [];
+    // Permintaan boleh ditahan untuk butang di laptop sahaja, jadi suis "Jawab dari telefon" disemak di sini juga.
+    const tahan = new Map(this.o.notifikasi().jawabTelefon ? this.o.tunggu.semua() : []), guna = new Set<string>(), hasil: { kad: KadTelefon; sesi: string; tahan: string | null; susun: number }[] = [];
     const cari = (r: Rekod) => { for (const [id, p] of tahan) if (`${p.app}:${p.sesi}` === r.sesi && (r.jenis === 'siap' ? p.peristiwa === 'Stop' : (r.jenis === 'kebenaran' || r.jenis === 'jawapan') && p.kunci === r.kunci)) return id; return null; };
     const tambah = (r: Rekod, tid: string | null) => {
       const p = tid ? tahan.get(tid)! : null, jenis = p ? jenisKad(p)! : r.kunci === 'ExitPlanMode' ? 'plan' : r.jenis, perlu = PERLU.has(jenis);
@@ -164,7 +165,7 @@ export class Telefon {
     if (sebab !== 'dihantar' || !p) return balas(sebab);
     // Id mati di sini juga, supaya mesej yang dirakam tak boleh menjawab permintaan serupa kemudian.
     for (const [k, x] of this.id) if (x.id === m.id) this.id.delete(k);
-    this.o.terima({ v: 1, app: p.app, permukaan: p.permukaan, sesi: p.sesi, projek: p.projek, jenis: p.peristiwa === 'Stop' ? 'prompt' : 'dijawab', kunci: p.kunci, masa: Date.now() });
+    this.o.terima(dahDijawab(p));
     return balas('dihantar');
   }
 

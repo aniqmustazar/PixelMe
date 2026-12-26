@@ -26,6 +26,7 @@ for (const d of ['dist/ui', awam]) {
   cpSync('assets', d, { recursive: true, filter: (f) => !f.endsWith('.ico') });
 }
 copyFileSync('node_modules/mermaid/LICENSE', 'dist/ui/Mermaid-LICENSE.txt');
+writeFileSync('dist/icon.png', ikonApp(192)); // notifikasi Windows
 copyFileSync('src/renderer/style.css', `${awam}/style.css`);
 for (const n of ['index.html', 'app.css', 'manifest.webmanifest', '_headers']) copyFileSync(`src/pwa/${n}`, `${awam}/${n}`);
 for (const n of [180, 192, 512]) writeFileSync(`${awam}/icon${n}.png`, ikonApp(n));

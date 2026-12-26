@@ -13,11 +13,14 @@ PixelMe speaks **Malay and English (UK)**, and one switch changes both the lapto
 
 - **Live status on the desktop.** The avatar changes animation as the AI thinks, works, needs approval, asks a question, finishes or fails.
 - **Task list.** Several sessions at once, each with its own state.
+- **Active sessions.** The `>_` icon lists every open session. Click one to bring its window to the front.
+- **Allow or deny on the laptop.** When the whole command fits, **Allow** and **Deny** buttons appear in the bubble and in the session list. Longer commands are answered in the session itself.
+- **Sounds and notices.** One sound when the AI finishes, another when it needs you or fails. If you close PixelMe while an AI is still working, it still tells you. Both have a switch in **Notification settings**.
 - **Two modes.** Solo or couple. Double-click the avatar to switch.
 - **Appears by itself** when a supported AI app opens.
 - **Two languages.** Malay or English (UK), with a BM / EN switch on the laptop and on the phone.
 - **iPhone companion (optional).** Notifications, a web app and a [Scriptable](https://scriptable.app) widget. You can approve, reject or reply from the phone.
-- **Readable answers on the phone.** Tables, headings, lists and code are laid out for a small screen. Mermaid diagrams and image files linked in an answer are shown as pictures.
+- **Readable answers on the phone.** A finished answer opens in a full reading view, with a button to reply. Tables, headings, lists and code are laid out for a small screen. Mermaid diagrams and image files linked in an answer are shown as pictures.
 - **Never answers for you.** PixelMe only passes on a reply that you pressed or typed yourself, for that one request.
 
 | Desktop task list | iPhone approval |
@@ -146,6 +149,8 @@ The files `content.js`, `background.js` and `popup.js` in `extension/` are gener
 
 ## Known limits
 
+- Codex shows its own prompt only after PixelMe lets go of the request, so its buttons appear only while the Codex window is not in front.
+- If Windows notifications are turned off, the avatar itself appears for a moment instead.
 - Built and tested on one Windows 11 laptop and one iPhone 14.
 - Chats in the Claude and ChatGPT desktop apps are tracked only while their window is visible.
 - Claude Code running in WSL, over SSH or in the cloud is not tracked.

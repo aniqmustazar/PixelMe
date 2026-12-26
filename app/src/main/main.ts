@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain, net, powerMonitor, powerSaveBlocker, protocol, safeStorage, screen, session, type Rectangle } from 'electron';
+import { app, BrowserWindow, ipcMain, net, Notification, powerMonitor, powerSaveBlocker, protocol, safeStorage, screen, session, shell, type Rectangle } from 'electron';
 import { spawn, type ChildProcess } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { appendFileSync, existsSync, mkdirSync, rmSync, statSync } from 'node:fs';
@@ -8,10 +8,10 @@ import M from '../../data/sprite.json';
 import ID_EXTENSION from '../../../extension/id.json';
 import { dip4, zUI } from '../../data/drawing.js';
 import type { App, DataSprite, Kotak, Mod, Peristiwa } from '../types.ts';
-import type { AksiPanel, DataPanel, KeRenderer, KeUtama, PanelTelefon } from '../messages.ts';
+import type { AksiPanel, DataPanel, Izin, KeRenderer, KeUtama, PanelTelefon } from '../messages.ts';
 import { Otak } from '../brain/brain.ts';
 import { Pemain } from '../brain/player.ts';
-import { masa } from '../brain/text.ts';
+import { masa, tempat } from '../brain/text.ts';
 import { bahasa, bahasaLain, setBahasa, T, type PilihanBahasa, type Teks } from '../language.ts';
 import { jepitAvatar, KUMPULAN, letak, zAvatar, type Geometri, type Susunan } from '../layout.ts';
 import { ChatDesktop } from './chat-desktop.ts';
@@ -21,7 +21,7 @@ import { mulaPelayan } from './server.ts';
 import { qr } from './qr.ts';
 import { Telefon } from './phone.ts';
 import { bacaTetapan, simpanTetapan, tulisAtom } from './settings.ts';
-import { Tunggu } from './pending-requests.ts';
+import { barisSesi, dahDijawab, ringkas, Tunggu, untukBubble, type Permintaan } from './pending-requests.ts';
 
 const data = M as unknown as DataSprite;
 const argumen = (n: string) => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3);
@@ -43,6 +43,8 @@ let pemain = new Pemain(data, Date.now());
 const topeng: Record<string, Uint8Array> = {}, had = {} as Record<string, [number, number, number, number]>;
 let wAvatar: BrowserWindow | null = null, wBubble: BrowserWindow | null = null, wPanel: BrowserWindow | null = null;
 let sediaAvatar = false, nampak = false, keluar = false, selesai = false, sediaBubble = false, sediaPanel = false;
+/** Muncul hanya untuk menunjuk satu notis, sebab Windows menolak notifikasi. */
+let sekejap = false, notisDitolak = false;
 let rumah = { x: 0, y: 0 }, kini = { x: 0, y: 0 }, sf = 1, Za = 1;          // DIP
 let panel: DataPanel | null = null, titikMenu: { x: number; y: number } | null = null;
 let susunan: Susunan | null = null, noBubble = 0, kunciBubble = '', adaBubblePenuh = false;
@@ -86,7 +88,7 @@ async function mula(): Promise<void> {
 
   const token = randomBytes(32).toString('hex');
   try {
-    const { port } = await mulaPelayan({ token, asalExtension: `chrome-extension://${ID_EXTENSION.id}`, pada: terima, tunggu: (p, jawab) => { telefon.catat(p); const id = tunggu.tambah(p, jawab); return () => { if (id) tunggu.buang(id); }; } });
+    const { port } = await mulaPelayan({ token, asalExtension: `chrome-extension://${ID_EXTENSION.id}`, pada: terima, tunggu: (p, jawab) => { telefon.catat(p); const id = tunggu.tambah(p, jawab); tunggu.semak(Date.now()); return () => { if (id) tunggu.buang(id); }; } });
     tulisAtom(join(dirData, 'runtime.json'), { port, token, pid: process.pid });
   } catch (e) { log(`pelayan gagal: ${(e as NodeJS.ErrnoException).code}`); }
 
@@ -95,7 +97,7 @@ async function mula(): Promise<void> {
   else if (!tetapan.munculSendiri) return berhenti();
   mulaSensor(); kursor();
   setInterval(kemaskini, 1000);
-  setInterval(() => otak.sapu(Date.now(), hidup), 5000);
+  setInterval(() => { otak.sapu(Date.now(), hidup); if (!nampak && !tetapan.munculSendiri && !otak.adaSesi()) berhenti(); }, 5000);
   mulaTelefon();
 }
 function hidup(pid: number): boolean { try { process.kill(pid, 0); return true; } catch (e) { return (e as NodeJS.ErrnoException).code === 'EPERM'; } }
@@ -110,7 +112,54 @@ function terima(p: Peristiwa): void {
   selesai = p.jenis === 'siap' || p.jenis === 'ralat';
   if (p.jenis === 'buka' && tetapan.munculSendiri) muncul(`buka ${p.app}`);
   tunggu.bergerak(p); telefon.kemaskini(Date.now());
-  kemaskini();
+  kemaskini(); umumkan();
+}
+const notisWindows = new Set<Notification>(); // elak dikutip GC sebelum diklik
+/** Bunyi untuk notis baru, dan notifikasi Windows kalau PixelMe sedang ditutup. */
+function umumkan(): void {
+  const baru = otak.baru(), n = tetapan.notifikasi; if (!baru.length || (!nampak && !n.walauTutup)) return;
+  if (n.bunyi) { const nama = baru.some((b) => b.jenis !== 'siap') ? 'perlu' : 'siap'; suruh('bunyi', { nama }); log(`bunyi ${nama}`); }
+  if (!nampak) for (const b of baru) {
+    const x = new Notification({ title: b.tajuk, body: `${b.isi}\n${b.sumber}`, silent: true, icon: join(dirApp, 'dist', 'icon.png') }), buang = () => notisWindows.delete(x);
+    notisWindows.add(x); x.on('click', () => { buang(); void bukaSesi(b.sesi); }); x.on('close', buang); x.show();
+    // Notifikasi Windows dimatikan oleh user: avatar sendiri yang muncul dengan bubble, dan hilang semula bila bubble itu ditutup atau dijawab.
+    x.on('failed', () => { buang(); notisDitolak = true; log(`notifikasi Windows ditolak: ${b.jenis}`); muncul('notis', true); });
+  }
+}
+
+// ---------- Sesi Aktif ----------
+let nomborSuruh = 0, hwndDepan = ''; const balasSensor = new Map<string, (x: string[]) => void>();
+/** Arahan kepada sensor. `cari` dan `buka` dibalas dengan [hwnd, tepat]. ['0', '0']: tiada tetingkap, atau sensor tak menjawab dalam 3 saat. */
+function suruh(buat: 'cari' | 'buka' | 'bunyi', o: object, siap?: (x: string[]) => void): void {
+  const no = String(++nomborSuruh);
+  if (siap) { const t = setTimeout(() => balas(['0', '0']), 3000), balas = (x: string[]) => { clearTimeout(t); balasSensor.delete(no); siap(x); }; balasSensor.set(no, balas); }
+  sensor?.stdin?.write(`${JSON.stringify({ buat, no, ...o })}\n`);
+}
+/** Tetingkap setiap permintaan yang ditahan. Kosong: masih dicari. */
+const tetingkapSesi = new WeakMap<Permintaan, string>();
+/** Sesi itu sedang dibuka di depan user. Kalau tetingkapnya tak pasti, anggap ya, supaya dialog app itu tak tertahan. */
+function diDepan(p: Permintaan): boolean {
+  const h = tetingkapSesi.get(p); if (h !== undefined) return h === '0' || h === hwndDepan;
+  tetingkapSesi.set(p, ''); suruh('cari', { app: p.app, permukaan: p.permukaan, pid: p.pid, projek: p.projek }, ([h, tepat]) => { tetingkapSesi.set(p, tepat === '1' ? h! : '0'); tunggu.semak(Date.now()); }); return false;
+}
+/** Naikkan tetingkap sesi itu ke depan. Dalam VS Code, buka juga tab sesi itu. */
+function bukaSesi(id: string): void {
+  const s = otak.terbuka().find((x) => x.sesi === id); if (!s) return;
+  suruh('buka', { app: s.app, permukaan: s.permukaan, pid: s.pid, projek: s.projek, tajuk: s.tajuk }, ([h, tepat]) => {
+    log(`sesi dibuka: ${s.app} ${s.permukaan} ${h === '0' ? 'tiada tetingkap' : tepat === '1' ? 'tepat' : 'tetingkap'}`);
+    const kod = id.slice(s.app.length + 1);
+    if (s.permukaan === 'web') { if (h === '0' && /^https:\/\/(claude\.ai|chatgpt\.com)\//.test(s.pautan)) void shell.openExternal(s.pautan); }
+    // Pautan ini dibuka oleh tetingkap VS Code yang di depan. Kalau tetingkapnya tak pasti, sesi itu boleh terbuka dua kali, jadi jangan hantar.
+    else if (s.permukaan === 'vscode' && tepat === '1' && /^[\w-]{8,100}$/.test(kod)) void shell.openExternal(s.app === 'codex' ? `vscode://openai.chatgpt/local/${kod}` : `vscode://anthropic.claude-code/open?session=${kod}`);
+  });
+}
+/** Bila butang Benarkan di bubble dan panel terakhir bertukar tempat atau isi. */
+const cap = { bubble: ['', 0], panel: ['', 0] } as Record<'bubble' | 'panel', [string, number]>;
+function capkan(di: 'bubble' | 'panel', kunci: string): void { if (cap[di][0] !== kunci) cap[di] = [kunci, Date.now()]; }
+/** Benarkan atau Tak yang ditekan sendiri oleh user. Permintaan yang baru muncul di bawah kursor tak boleh terjawab. */
+function jawabIzin(di: 'bubble' | 'panel', { id, buat }: Izin): void {
+  const ada = new Map(tunggu.semua()).get(id); if (!ada || !ringkas(ada) || (buat !== 'allow' && buat !== 'tak') || Date.now() - cap[di][1] < 700) return;
+  const { sebab, p } = tunggu.jawab(id, { buat, teks: '', pilih: [] }); log(`laptop: jawab ${buat} ${sebab}`); if (p) terima(dahDijawab(p));
 }
 
 // ---------- Telefon ----------
@@ -118,7 +167,10 @@ let jaga: number | null = null, kataUjian: Teks | '' = '';
 const widget = new LukisWidget(), rajah = new LukisRajah(), gambar = new LukisGambar(), diam = () => powerMonitor.getSystemIdleTime();
 /** `--abai-hadir` hanya dalam versi pembangunan: uji semasa user masih guna laptop. */
 const abaiHadir = !app.isPackaged && process.argv.includes('--abai-hadir');
-const tunggu = new Tunggu({ boleh: () => telefon.disambung && tetapan.notifikasi.jawabTelefon, hidup, diam, berubah: () => telefon.kemaskini(Date.now()), abaiHadir });
+const tunggu = new Tunggu({
+  telefon: () => telefon.disambung && tetapan.notifikasi.jawabTelefon, laptop: (p) => { const n = tetapan.notifikasi; return (nampak || (notisDitolak && n.walauTutup && Date.now() - p.masa < 3000)) && n.semua && n.kebenaran && n[p.app] && !!ringkas(p); },
+  diDepan, hidup, diam, berubah: () => { telefon.kemaskini(Date.now()); kemaskini(); }, abaiHadir,
+});
 const telefon: Telefon = new Telefon({
   dir: dirData, otak, tunggu, mod: () => pemain.mod, notifikasi: () => tetapan.notifikasi, terima, bahasa: { baca: () => tetapan.bahasa, tukar: tukarBahasa }, lukis: (k, d) => widget.lukis(k, d), rajah: (kod) => rajah.lukis(kod), gambar: (jalan, folder) => gambar.lukis(jalan, folder), log,
   sulit: { tutup: (s) => safeStorage.encryptString(s).toString('base64'), buka: (s) => safeStorage.decryptString(Buffer.from(s, 'base64')) },
@@ -144,15 +196,16 @@ async function ujianTelefon(): Promise<void> {
 }
 function mulaSensor(): void {
   if (sensor || !existsSync(laluanHelper)) return;
-  const c = sensor = spawn(laluanHelper, ['--sensor', String(process.pid)], { stdio: ['ignore', 'pipe', 'ignore'], windowsHide: true });
-  let baki = '';
+  const c = sensor = spawn(laluanHelper, ['--sensor', String(process.pid)], { stdio: ['pipe', 'pipe', 'ignore'], windowsHide: true });
+  c.stdin!.on('error', () => undefined); let baki = '';
   c.stdout!.on('data', (d: Buffer) => {
     const b = (baki + d.toString('utf8')).split('\n'); baki = b.pop()!;
     for (const x of b) {
       const [jenis, nama, apa, pid] = x.trim().split(' ');
+      if (jenis === 'balas') { balasSensor.get(nama!)?.([apa!, pid!]); continue; }
       if (jenis === 'chat') { chat.pada(nama as App, apa as 'mula', Number(pid), Date.now()); continue; }
       if (jenis === 'baru' || jenis === 'ada') { log(`tetingkap ${jenis} ${nama}`); if (tetapan.munculSendiri) muncul(`tetingkap ${nama}`); }
-      else if (jenis === 'depan') { panelDepan = nama === 'pixelme'; naikkan(); if (nama === 'desktop') for (const t of [150, 400, 800]) setTimeout(naikkan, t); }
+      else if (jenis === 'depan') { hwndDepan = apa ?? ''; panelDepan = nama === 'pixelme'; naikkan(); if (nama === 'desktop') for (const t of [150, 400, 800]) setTimeout(naikkan, t); }
     }
   });
   c.on('error', () => log('sensor gagal'));
@@ -177,10 +230,11 @@ function hantar<S extends keyof KeRenderer>(w: BrowserWindow | null, s: S, d: Ke
 const kotak = (r: Rectangle): Kotak => ({ x: r.x, y: r.y, w: r.width, h: r.height });
 function letakTetingkap(w: BrowserWindow, k: Kotak): void { w.setBounds({ x: Math.round(k.x), y: Math.round(k.y), width: k.w, height: k.h }); }
 
-function muncul(sebab: string): void {
+function muncul(sebab: string, untukNotis = false): void {
+  if (!untukNotis) sekejap = false;
   if (nampak) { naikkan(); return; }
   log(`muncul: ${sebab}`);
-  nampak = true; otak.buangNotis();
+  nampak = true; if (untukNotis) sekejap = true; else otak.buangNotis();
   pemain = new Pemain(data, Date.now()); kunciBubble = ''; hover = false; abaiAvatar = abaiBubble = true;
   wAvatar = cipta('avatar'); wBubble = cipta('bubble');
 }
@@ -189,7 +243,8 @@ function sembunyi(): void {
   for (const w of [wAvatar, wBubble, wPanel]) if (w && !w.isDestroyed()) w.destroy();
   wAvatar = wBubble = wPanel = null; log('sembunyi');
 }
-function tutup(): void { if (tetapan.munculSendiri) sembunyi(); else berhenti(); }
+/** Kekal di belakang selagi perlu: untuk muncul sendiri, atau untuk memberitahu bila AI siap. */
+function tutup(): void { if (tetapan.munculSendiri || (tetapan.notifikasi.walauTutup && otak.adaSesi())) sembunyi(); else berhenti(); }
 /** Naik semula ke depan tanpa mengambil fokus. */
 function naikkan(): void {
   if (!nampak) return;
@@ -251,33 +306,36 @@ function kemaskini(): void {
   if (k !== kunciFrame) { kunciFrame = k; pemain.setKeadaan(k, selesai); lukisBingkai(); }
   if (wAvatar && !wAvatar.isVisible()) naikkan();
   kemaskiniBubble();
-  if (panel?.jenis === 'senarai' && wPanel && sediaPanel) hantarPanel({ jenis: 'senarai', senarai: otak.senarai(Date.now()) });
+  if (sekejap && sediaBubble && !adaBubblePenuh && !panel && !hover && !seret) return sembunyi();
+  if ((panel?.jenis === 'senarai' || panel?.jenis === 'sesi') && wPanel && sediaPanel) hantarPanel(dataPanel(panel.jenis));
 }
 function kemaskiniBubble(): void {
   if (!wBubble || !sediaBubble) return;
   const t = Date.now(), diTempatBubble = panel && panel.jenis !== 'menu';
-  const b = seret?.gerak || diTempatBubble ? null : otak.bubble(t);
+  const asal = seret?.gerak || diTempatBubble ? null : otak.bubble(t), iz = asal?.jenis === 'kebenaran' && !asal.mini ? untukBubble(tunggu.semua(), asal.id) : undefined, r = iz && ringkas(iz[1]);
+  const b = r ? { ...asal!, isi: `${r.isi}\n${r.arahan}`, sumber: [iz[1].projek, tempat(iz[1].app, iz[1].permukaan)].filter(Boolean).join(' · '), izin: iz[0] } : asal;
+  capkan('bubble', `${b?.id}|${b?.izin}`);
   adaBubblePenuh = !!b && !b.mini;
-  const butang = !seret?.gerak && !adaBubblePenuh && (hover || panel?.jenis === 'senarai');
+  const butang = !seret?.gerak && !adaBubblePenuh && (hover || panel?.jenis === 'senarai' || panel?.jenis === 'sesi');
   const d = { bahasa: bahasa(), bubble: b, butang, jumlah: otak.senarai(t).jumlah, G: geometri() }, kunci = JSON.stringify(d);
   if (kunci === kunciBubble) return;
   kunciBubble = kunci; hantar(wBubble, 'bubble:papar', { no: ++noBubble, ...d });
 }
 let akhirPanel = '';
 function hantarPanel(d: DataPanel): void {
-  const j = JSON.stringify([bahasa(), d, sf, kini]);
+  const j = JSON.stringify([bahasa(), d, sf, kini]); if (d.jenis === 'sesi') capkan('panel', JSON.stringify(d.sesi.map((s) => [s.sesi, s.izin])));
   if (panel?.jenis === d.jenis && j === akhirPanel) return;
   akhirPanel = j; panel = d; hantar(wPanel, 'panel:papar', { bahasa: bahasa(), data: d, sf });
 }
 function dataPanel(jenis: DataPanel['jenis']): DataPanel {
   return jenis === 'menu' ? { jenis, mod: pemain.mod, saiz: tetapan.saiz }
-    : jenis === 'senarai' ? { jenis, senarai: otak.senarai(Date.now()) } : jenis === 'telefon' ? { jenis, telefon: panelTelefon() } : { jenis, tetapan: { notifikasi: tetapan.notifikasi, munculSendiri: tetapan.munculSendiri } };
+    : jenis === 'senarai' ? { jenis, senarai: otak.senarai(Date.now()) } : jenis === 'telefon' ? { jenis, telefon: panelTelefon() } : jenis === 'sesi' ? { jenis, sesi: barisSesi(otak.terbuka(), tunggu.semua()) } : { jenis, tetapan: { notifikasi: tetapan.notifikasi, munculSendiri: tetapan.munculSendiri } };
 }
 function bukaPanel(jenis: DataPanel['jenis']): void {
   const d = dataPanel(jenis);
   if (!wPanel) { wPanel = cipta('panel'); wPanel.on('blur', () => setTimeout(() => { if (wPanel && !wPanel.isDestroyed() && !wPanel.isFocused()) tutupPanel(); }, 50)); }
   if (panel) tutupPanel();
-  akhirPanel = ''; panel = null;
+  akhirPanel = ''; panel = null; cap.panel = ['', 0];
   if (sediaPanel) hantarPanel(d); else panel = d;
   kemaskiniBubble();
 }
@@ -318,6 +376,8 @@ function daftarIpc(): void {
   });
   on('bubble:klik', (id) => { otak.klikBubble(id); kemaskini(); });
   on('bubble:hamburger', () => { if (panel?.jenis === 'senarai') tutupPanel(); else bukaPanel('senarai'); });
+  on('bubble:sesi', () => { if (panel?.jenis === 'sesi') tutupPanel(); else bukaPanel('sesi'); });
+  on('bubble:izin', (i) => jawabIzin('bubble', i));
   on('panel:sedia', () => { sediaPanel = true; const d = panel; akhirPanel = ''; if (d) hantarPanel(d); });
   on('panel:saiz', ({ w, h }) => {
     if (!panel || !wPanel) return;
@@ -338,6 +398,8 @@ function daftarIpc(): void {
 }
 function aksiPanel(a: AksiPanel): void {
   if (a.jenis === 'tutup') return tutup();
+  if (a.jenis === 'buka') return bukaSesi(a.sesi);
+  if (a.jenis === 'izin') return jawabIzin('panel', a);
   if (a.jenis === 'mod') { tutupPanel(); return tukarMod(); }
   if (a.jenis === 'telefon') telefon.sediaQr();
   if (a.jenis === 'senarai' || a.jenis === 'tetapan' || a.jenis === 'telefon') return bukaPanel(a.jenis);
@@ -349,7 +411,6 @@ function aksiPanel(a: AksiPanel): void {
     if (a.suis === 'munculSendiri') {
       tetapan.munculSendiri = !tetapan.munculSendiri; mulaDenganWindows();
     } else tetapan.notifikasi[a.suis] = !tetapan.notifikasi[a.suis];
-    if (!tetapan.notifikasi.jawabTelefon) tunggu.lepaskan();
     hantarPanel({ jenis: 'tetapan', tetapan: { notifikasi: { ...tetapan.notifikasi }, munculSendiri: tetapan.munculSendiri } });
   }
   simpanTetapan(dirData, tetapan); kemaskini();
@@ -380,7 +441,7 @@ function atasAvatar(c: { x: number; y: number }): boolean {
 function atasBubble(c: { x: number; y: number }): boolean {
   if (!susunan || !wBubble?.isVisible()) return false;
   const t = susunan.tetingkap, x = (c.x - t.x) * sf, y = (c.y - t.y) * sf, Z = zUI(sf), { bingkai: b, butang: h } = susunan;
-  return !!(b && x >= b.x && y >= b.y && x < b.x + b.w && y < b.y + b.h) || !!(h && x >= h.x && y >= h.y - 4 * Z && x < h.x + 18 * Z && y < h.y + 13 * Z);
+  return !!(b && x >= b.x && y >= b.y && x < b.x + b.w && y < b.y + b.h) || !!(h && x >= h.x && y >= h.y - 4 * Z && x < h.x + 18 * Z && y < h.y + 32 * Z);
 }
 let abaiAvatar = true, abaiBubble = true, dekatPanel = 0, panelDepan = false;
 function kursor(): void {

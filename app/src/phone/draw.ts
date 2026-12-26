@@ -20,8 +20,8 @@ export type Blok =
   | { jenis: 'seksyen'; teks: string }
   | { jenis: 'langkah'; senarai: string[] };
 /** Kawasan yang boleh ditekan atau diisi, dalam u. */
-export type Sentuh = (nama: 'kepala' | 'kiri' | 'kanan' | 'medan' | 'hantar' | 'butang' | 'arahan' | 'widget' | 'sesi' | 'bahasa' | `pilihan${number}`, x: number, y: number, w: number, h: number) => void;
-export interface Kad { ikon: Ikon; tajuk: string; isi: string; sumber: string; blok?: Blok[]; /** Tunjuk × di kanan tajuk. */ tutup?: boolean }
+export type Sentuh = (nama: 'kepala' | 'penuh' | 'kiri' | 'kanan' | 'medan' | 'hantar' | 'butang' | 'arahan' | 'widget' | 'sesi' | 'bahasa' | `pilihan${number}`, x: number, y: number, w: number, h: number) => void;
+export interface Kad { ikon: Ikon; tajuk: string; isi: string; sumber: string; blok?: Blok[]; /** Tunjuk × di kanan tajuk. */ tutup?: boolean; /** Ikon skrin penuh di kiri ×. */ penuh?: boolean }
 
 const data = M as unknown as DataSprite;
 const cache = new Map<string, OffscreenCanvas>();
@@ -33,7 +33,7 @@ export const regang = (n: Ikon, w: number, h: number): OffscreenCanvas => (n ===
 
 let kotakUkur: HTMLDivElement | undefined; const ukuran = new Map<string, { w: number; h: number }>();
 /** Saiz teks dalam u. Dibungkus kalau `w` u diberi. Diingat, sebab setiap ukuran memaksa browser menyusun semula halaman. Panggil hanya selepas `sediaFon`. */
-export function ukur(p: Papan, teks: string, gaya: string, w = 0): { w: number; h: number } {
+export function ukur(p: Pick<Papan, 'Z' | 'sf'>, teks: string, gaya: string, w = 0): { w: number; h: number } {
   const k = p.Z / p.sf, kunci = `${k}|${w}|${gaya}|${teks}`, ada = ukuran.get(kunci); if (ada) return ada;
   if (!kotakUkur) { kotakUkur = document.createElement('div'); kotakUkur.className = 'ukur'; document.body.append(kotakUkur); }
   const e = document.createElement('span'); e.className = w ? `${gaya} blok` : gaya; e.textContent = teks; if (w) e.style.maxWidth = `${w * k}px`;
@@ -52,7 +52,7 @@ export function kad(p: Papan, k: Kad, x: number, y: number, w: number, o: { ekor
   const app = o.gaya !== 'widget', T = app ? { tajuk: 'f-tajuk', isi: 'f-isi', sumber: 'f-sumber', tt: 12, ts: 9, tepi: 8, atas: 7 } : { tajuk: 't-tajuk', isi: 't-isi', sumber: 't-sumber', tt: 10, ts: 8, tepi: 6, atas: 5 };
   const dalam = w - 2 * T.tepi, lukis: (() => void)[] = [];
   let c = y + T.atas;
-  { const c0 = c; lukis.push(() => { p.gambar(imej(k.ikon), x + T.tepi, c0 + (T.tt - 11) / 2); p.teks(k.tajuk, T.tajuk, x + T.tepi + 15, c0, dalam - (k.tutup ? 30 : 15), T.tt); if (k.tutup) p.gambar(imej('tutup'), x + T.tepi + dalam - 11, c0 + (T.tt - 11) / 2); }); c += T.tt + (app ? 2 : 1); }
+  { const c0 = c; lukis.push(() => { p.gambar(imej(k.ikon), x + T.tepi, c0 + (T.tt - 11) / 2); p.teks(k.tajuk, T.tajuk, x + T.tepi + 15, c0, dalam - (k.penuh ? 47 : k.tutup ? 30 : 15), T.tt); if (k.penuh) p.gambar(imej('penuh'), x + T.tepi + dalam - 28, c0 + (T.tt - 11) / 2); if (k.tutup) p.gambar(imej('tutup'), x + T.tepi + dalam - 11, c0 + (T.tt - 11) / 2); }); c += T.tt + (app ? 2 : 1); }
   const teks = (s: string, gaya: string, jarak: number) => { if (!s) return; const h = ukur(p, s, gaya, dalam).h, c0 = c; lukis.push(() => p.teks(s, `${gaya} blok`, x + T.tepi, c0, dalam, h)); c += h + jarak; };
   teks(k.isi, !app && k.blok ? `${T.isi} dua` : T.isi, 1); // widget dengan butang: dua baris sahaja
   const arahan = k.blok?.[0]?.jenis === 'arahan' ? k.blok[0] : null;
@@ -98,7 +98,9 @@ export function kad(p: Papan, k: Kad, x: number, y: number, w: number, o: { ekor
   p.gambar(petak('bingkai', w, h), x, y);
   if (o.ekor !== undefined) p.gambar(peta('ekor_bawah'), Math.max(x + 6, Math.min(o.ekor - 4, x + w - 16)), y + h - 1);
   if (o.sisi !== undefined) p.gambar(peta('ekor_sisi'), x - 8, y + o.sisi);
-  o.sentuh?.('kepala', x, y - 3, w, T.atas + T.tt + 3); for (const f of lukis) f();
+  // Dengan ikon skrin penuh, hanya bahagian × yang menutup. Setiap satu 22u, iaitu 44 pt.
+  const kiri = k.penuh ? T.tepi + dalam - 14 : 0, th = T.atas + T.tt + 3; if (k.penuh) o.sentuh?.('penuh', x + kiri - 22, y - 3, 22, th);
+  o.sentuh?.('kepala', x + kiri, y - 3, w - kiri, th); for (const f of lukis) f();
   return h;
 }
 

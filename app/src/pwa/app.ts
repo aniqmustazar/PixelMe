@@ -6,7 +6,7 @@ import { masa, NAMA_APP, potong } from '../brain/text.ts';
 import { Pemain } from '../brain/player.ts';
 import { Papan, sediaFon } from '../renderer/base.ts';
 import { ukur, type Blok, type Helaian, type Kad } from '../phone/draw.ts';
-import type { KadTelefon, KeTelefon, MesejBalasan, MesejJawab, MesejKeadaan, SesiTelefon } from '../phone/messages.ts';
+import type { Balasan, KadTelefon, KeTelefon, MesejJawab, MesejKeadaan, SesiTelefon } from '../phone/messages.ts';
 import { DUDUK, ikonKad, jam, lalu, skrinApp } from '../phone/screens.ts';
 import { idBaru, rahsiaSah } from '../phone/crypto.ts';
 import { jawapan as binaJawapan, type Rajah } from './markdown.ts';
@@ -24,7 +24,11 @@ let keadaan: MesejKeadaan | null = null, bezaMasa = 0;
 let kini: KadTelefon | null = null, tukarKad = 0;
 let utama = new URLSearchParams(location.search).get('i') ?? ''; // kad dari notifikasi, atau yang dibuka dari Sesi Aktif
 /** Panel yang user buka sendiri di atas kad. `abai`: kad yang dah ada semasa ia dibuka. `masa`: jawapan yang sedang dibaca, 0 untuk yang terbaru. */
-let panel: { jenis: 'widget' | 'sesi' | 'baca'; abai: string; sesi?: SesiTelefon; masa: number } | null = null, balasan: MesejBalasan | null = null;
+let panel: { jenis: 'widget' | 'sesi' | 'baca'; abai: string; sesi?: SesiTelefon; masa: number } | null = null;
+/** Jawapan setiap sesi yang pernah dibuka, ikut id sesi. */
+const balasan = new Map<string, Balasan[]>();
+/** Kad Siap yang kotak tulisannya dibuka. Kad Siap lain ditunjuk dalam bacaan penuh. `masaKad`: jawapan yang sedang dibaca pada kad itu, 0 untuk yang terbaru. */
+let tulis = '', masaKad = 0, diminta = '';
 const rajah = new Map<string, { m: { t: 'rajah'; id: string; kod: string } | { t: 'gambar'; id: string; sesi: string; jalan: string }; g: Rajah | null }>(); let nomborRajah = 0;
 const ditutup = new Set<string>(), draf = new Map<string, string>();
 let pilih: number[] = [], jawapan: (number[] | string)[] = [], dibuka = false, habis = false;
@@ -55,14 +59,14 @@ function terima(m: KeTelefon): void {
     if (m.sebab === 'dihantar') draf.delete(m.id);
     beri(m.sebab === 'dihantar' ? 'Dihantar.' : m.sebab === 'laptop' ? 'Jawab di laptop.' : 'Dah dijawab di laptop.', true); return;
   }
-  if (m.t === 'balasan') { if (m.id === panel?.sesi?.id) { balasan = m; panel.masa ||= m.senarai.at(-1)?.masa ?? 0; lukis(); } return; }
+  if (m.t === 'balasan') { balasan.set(m.id, m.senarai); if (m.id === panel?.sesi?.id) panel.masa ||= m.senarai.at(-1)?.masa ?? 0; lukis(); return; }
   if (m.t === 'rajah') { for (const x of rajah.values()) if (x.m.id === m.id) { x.g = { url: m.png && `data:image/${m.png.startsWith('/9j/') ? 'jpeg' : 'png'};base64,${m.png}`, w: m.w, h: m.h }; nomborRajah++; siapSusun.clear(); lukis(); } return; }
   if (m.t !== 'keadaan') return;
   const b = semakBahasa(m.bahasa); if (b && b.pada > pilihanBahasa.pada) tukarBahasa(b); else if (b && b.pada < pilihanBahasa.pada) s.hantar({ t: 'bahasa', bahasa: pilihanBahasa }); // ditukar semasa terputus
   keadaan = m; bezaMasa = m.masa - Date.now();
   if (pemain.mod !== m.mod) pemain.tukarMod(Date.now()); pemain.setKeadaan(m.k, m.kad[0]?.jenis === 'siap');
   const ada = new Set(m.kad.map((k) => k.id)); for (const id of ditutup) if (!ada.has(id)) ditutup.delete(id);
-  const dibaca = panel?.sesi && m.sesi?.find((x) => x.id === panel!.sesi!.id); if (dibaca && (dibaca.akhir !== panel!.sesi!.akhir || balasan?.id !== dibaca.id)) { panel!.sesi = dibaca; s.hantar({ t: 'baca', id: dibaca.id }); }
+  const dibaca = panel?.sesi && m.sesi?.find((x) => x.id === panel!.sesi!.id); if (dibaca && (dibaca.akhir !== panel!.sesi!.akhir || !balasan.has(dibaca.id))) { panel!.sesi = dibaca; s.hantar({ t: 'baca', id: dibaca.id }); }
   if (!dalamWidget) void daftar.then(() => notis.semak(m.kunciPush, m.kad.filter((k) => k.jenis === 'kebenaran' || k.jenis === 'jawapan' || k.jenis === 'plan').length));
   detik(); lukis();
 }
@@ -84,16 +88,18 @@ function pilihKad(): void {
     if (!hantaran) beri('Dah dijawab di laptop.', true); return;
   }
   kini = semua.find((k) => k.id === utama) ?? semua[0] ?? null;
-  if (kini?.id !== lama?.id) { tukarKad = performance.now(); pilih = []; jawapan = []; dibuka = habis = false; }
+  if (kini?.id !== lama?.id) { tukarKad = performance.now(); pilih = []; jawapan = []; dibuka = habis = false; masaKad = 0; }
+  // Jawapan sampai selepas kad, jadi senarai diminta semula setiap kali sesi itu ada jawapan baru.
+  const x = kini?.jenis === 'siap' ? keadaan?.sesi?.find((q) => q.id === kini!.sesi) : undefined, mahu = x ? `${x.id}|${x.akhir}` : ''; if (s.ada && mahu && mahu !== diminta) { diminta = mahu; s.hantar({ t: 'baca', id: x!.id }); }
 }
 
 // ---------- Panel ----------
 function bukaPanel(jenis: 'widget' | 'sesi' | 'baca' | null, sesi?: SesiTelefon): void {
   medan.blur(); panel = jenis && { jenis, abai: kini?.id ?? '', masa: 0, ...(sesi ? { sesi } : {}) }; tukarKad = performance.now();
-  if (sesi) { balasan = null; s.hantar({ t: 'baca', id: sesi.id }); } lukis();
+  if (sesi) s.hantar({ t: 'baca', id: sesi.id }); lukis();
 }
 /** Buka semula kad yang masih menunggu jawapan. */
-function bukaKad(k: KadTelefon): void { ditutup.delete(k.id); utama = k.id; clearTimeout(hantaran?.jam); hantaran = null; kini = k; pilih = []; jawapan = []; dibuka = habis = false; bukaPanel(null); }
+function bukaKad(k: KadTelefon): void { ditutup.delete(k.id); utama = tulis = k.id; clearTimeout(hantaran?.jam); hantaran = null; kini = k; pilih = []; jawapan = []; dibuka = habis = false; bukaPanel(null); }
 
 function hantar(buat: MesejJawab['buat'], teks = '', isi: MesejJawab['pilih'] = []): void {
   // Kad baru yang muncul tepat semasa jari menekan tak boleh terjawab.
@@ -109,13 +115,19 @@ function hantarSoalan(): void {
 }
 
 // ---------- Kad ----------
-interface Paparan { kad: Kad; tekan: Record<string, () => void>; tertekan?: number[]; medan?: string; arahan?: string; /** Jawapan AI yang dah disusun. Tiada: `arahan` dipapar tepat seperti asalnya. */ nod?: HTMLElement }
+interface Paparan { kad: Kad; tekan: Record<string, () => void>; /** Bacaan penuh: kotak teks yang besar. */ luas?: boolean; tertekan?: number[]; medan?: string; arahan?: string; /** Jawapan AI yang dah disusun. Tiada: `arahan` dipapar tepat seperti asalnya. */ nod?: HTMLElement }
 const kotakUkur = document.createElement('div'); kotakUkur.className = 'ukur'; document.body.append(kotakUkur);
 const siapSusun = new Map<string, { nod: HTMLElement; h: number }>();
 /** Jawapan AI pada lebar kotak semasa. Diingat, sebab `lukis` dipanggil pada setiap bingkai. `h` dalam u. */
 function susunJawapan(teks: string, lebar: number, sesi: string): { nod: HTMLElement; h: number } {
   const k = p.Z / p.sf, w = (lebar - 42) * k, kunci = `${bahasa()}|${w}|${sesi}|${teks}`; let x = siapSusun.get(kunci); if (x) return x;
   const { nod, tinggi } = binaJawapan(teks, w, kotakUkur, ambilRajah(sesi, teks)); x = { nod, h: Math.ceil(tinggi / k - 0.01) }; if (siapSusun.size > 20) siapSusun.clear(); siapSusun.set(kunci, x); return x;
+}
+/** Bacaan penuh: satu jawapan AI, dengan butang ke jawapan yang lain. */
+function bacaPenuh(b: Balasan[], masa: number, sesi: string, lebar: number, pilih: (masa: number) => void): Pick<Paparan, 'tekan' | 'arahan' | 'nod'> & { blok: Blok[]; sumber: string } {
+  const j = b.findIndex((q) => q.masa === masa), i = j < 0 ? b.length - 1 : j, y = b[i]!, { nod, h } = susunJawapan(y.teks, lebar, sesi), blok: Blok[] = [{ jenis: 'arahan', teks: y.teks, tinggi: h }], pergi = (n: number) => () => { pilih(b[n]!.masa); lukis(); };
+  if (b.length > 1) blok.push({ jenis: 'pilih2', kiri: [null, T('Lebih lama')], kanan: [null, T('Lebih baru')], ...(i === 0 ? { padam: 'kiri' as const } : i === b.length - 1 ? { padam: 'kanan' as const } : {}) });
+  return { blok, sumber: `${T('Jawapan {i} daripada {n}', { i: i + 1, n: b.length })} · ${jam(y.masa)}`, tekan: b.length > 1 ? { kiri: pergi(i - 1), kanan: pergi(i + 1) } : {}, arahan: y.teks, nod };
 }
 function kadApp(k: KadTelefon, lebar: number): Paparan {
   const app = NAMA_APP[k.app], tempoh = lalu(Date.now() + bezaMasa - k.sejak), mati = !!hantaran?.kunci || !s.ada, blok: Blok[] = [], tekan: Paparan['tekan'] = {}, teks = !!drafKini().trim();
@@ -143,8 +155,14 @@ function kadApp(k: KadTelefon, lebar: number): Paparan {
     } else kad.sumber = [k.projek, k.tempat, tempoh].filter(Boolean).join(' · ');
   } else {
     kad.sumber = [app, k.projek, k.jenis === 'siap' ? (k.tempoh === null ? '' : masa(k.tempoh)) : k.jenis === 'ralat' ? tempoh : masa(Date.now() + bezaMasa - k.sejak)].filter(Boolean).join(' · ');
-    if (k.jawapan) { const j = susunJawapan(k.jawapan, lebar, k.sesi); kad.isi = ''; blok.push({ jenis: 'arahan', teks: k.jawapan, tinggi: Math.min(KOTAK, j.h) }); hasil.arahan = k.jawapan; hasil.nod = j.nod; }
-    if (k.jenis === 'siap' && jawab) {
+    if (k.jenis === 'siap' && k.sesi && !(jawab && tulis === k.id)) {
+      // Senarai dari laptop dipakai hanya kalau jawapan terakhirnya memang jawapan kad ini.
+      const teks = k.jawapan || k.isi, b = balasan.get(k.sesi), { blok: isi, sumber, tekan: pergi, ...baca } = bacaPenuh(b?.at(-1)?.teks === teks ? b : [{ masa: k.sejak, teks }], masaKad, k.sesi, lebar, (m) => { masaKad = m; });
+      kad.isi = ''; kad.sumber = `${app} · ${sumber}`; blok.push(...isi); Object.assign(tekan, pergi); Object.assign(hasil, baca, { luas: true });
+      if (jawab) { blok.push({ jenis: 'butang', teks: T('Balas {app}', { app }), padam: !!hantaran?.kunci }); tekan['butang'] = () => { tulis = k.id; tukarKad = performance.now(); lukis(); }; }
+    } else if (k.jawapan) { const j = susunJawapan(k.jawapan, lebar, k.sesi); kad.isi = ''; blok.push({ jenis: 'arahan', teks: k.jawapan, tinggi: Math.min(KOTAK, j.h) }); hasil.arahan = k.jawapan; hasil.nod = j.nod; }
+    if (k.jenis === 'siap' && jawab && !hasil.luas) {
+      if (k.sesi) { kad.penuh = true; tekan['penuh'] = () => { tulis = ''; tukarKad = performance.now(); medan.blur(); lukis(); }; }
       blok.push({ jenis: 'seksyen', teks: T('Nak betulkan atau tambah apa-apa?') }, { jenis: 'medan', baris: 2, teks: '' }, { jenis: 'butang', teks: T('Hantar ke {app}', { app }), ikon: 'hantar', padam: mati });
       hasil.medan = T('Tulis di sini'); tekan['butang'] = hantarTeks;
     }
@@ -192,13 +210,10 @@ function kadPanel(lebar: number): Paparan {
       ...(semua.length > HAD_SESI ? [{ jenis: 'seksyen', teks: T('dan {n} sesi lama lagi', { n: semua.length - HAD_SESI }) } as const] : [])] },
     tekan: { kepala: () => bukaPanel(null), ...Object.fromEntries(semua.slice(0, HAD_SESI).map((q, i) => [`pilihan${i}`, () => bukaPanel('baca', q)])) },
   };
-  const b = balasan?.id === x.id ? balasan.senarai : null, i = b ? Math.max(0, b.findIndex((q) => q.masa === panel!.masa)) : 0, y = b?.[i], j = y && susunJawapan(y.teks, lebar, x.id);
-  const tekan: Paparan['tekan'] = { kepala: () => bukaPanel('sesi') }, blok: Blok[] = [], pergi = (n: number) => () => { panel!.masa = b![n]!.masa; lukis(); };
-  if (y) blok.push({ jenis: 'arahan', teks: y.teks, tinggi: j!.h });
-  if (b && b.length > 1) { blok.push({ jenis: 'pilih2', kiri: [null, T('Lebih lama')], kanan: [null, T('Lebih baru')], ...(i === 0 ? { padam: 'kiri' as const } : i === b.length - 1 ? { padam: 'kanan' as const } : {}) }); tekan['kiri'] = pergi(i - 1); tekan['kanan'] = pergi(i + 1); }
+  const b = balasan.get(x.id), { blok, sumber, tekan: pergi, ...baca } = b?.length ? bacaPenuh(b, panel!.masa, x.id, lebar, (m) => { panel!.masa = m; }) : { blok: [] as Blok[], sumber: '', tekan: {} }, tekan: Paparan['tekan'] = { kepala: () => bukaPanel('sesi'), ...pergi };
   const tunggu = hantaran?.kunci ? undefined : keadaan?.kad.find((k) => k.sesi === x.id && k.boleh === 'jawab');
   if (tunggu) { blok.push({ jenis: 'butang', teks: tunggu.jenis === 'siap' ? T('Balas {app}', { app: NAMA_APP[x.app] }) : T('Buka permintaan AI') }); tekan['butang'] = () => bukaKad(tunggu); }
-  return { kad: { ikon: 'senarai', tajuk: namaSesi(x, 24), isi: y ? '' : !b ? (s.ada ? T('Memuatkan…') : T('Laptop terputus.')) : T('Belum ada jawapan. Jawapan disimpan di sini setiap kali AI siap.'), sumber: y ? `${T('Jawapan {i} daripada {n}', { i: i + 1, n: b!.length })} · ${jam(y.masa)}` : '', blok }, tekan, ...(y ? { arahan: y.teks, nod: j!.nod } : {}) };
+  return { kad: { ikon: 'senarai', tajuk: namaSesi(x, 24), isi: b?.length ? '' : !b ? (s.ada ? T('Memuatkan…') : T('Laptop terputus.')) : T('Belum ada jawapan. Jawapan disimpan di sini setiap kali AI siap.'), sumber, blok }, tekan, luas: true, ...baca };
 }
 
 // ---------- Lukis ----------
@@ -243,7 +258,7 @@ function lukis(): void {
     const siap = p.mula(lebar, tinggi * k, devicePixelRatio);
     const t = skrinApp(p, helaian!, {
       kad: x?.kad ?? null, senarai: sambung, ada: s.ada, a, bingkai: () => pemain.frame, lebar: L, tinggi, atas, anjak: x?.kad.blok?.length ? 0 : 26,
-      ...(sambung ? { sesi: keadaan?.sesi?.length ?? 0, widget: !dalamWidget } : {}), suis: !dalamWidget && (!!sambung || !diHome || !s.rahsia), luas: panel?.jenis === 'baca' && !!dipanel, scriptable: dalamWidget,
+      ...(sambung ? { sesi: keadaan?.sesi?.length ?? 0, widget: !dalamWidget } : {}), suis: !dalamWidget && (!!sambung || !diHome || !s.rahsia), luas: !!x?.luas, scriptable: dalamWidget,
       sentuh: (n, ex, ey, w, h) => {
         if (n === 'medan') { adaMedan = true; tempatMedan = kotak(ex, ey, w, h); return; }
         if (n === 'arahan') { adaArahan = true; Object.assign(kotakArahan.style, kotak(ex, ey, w, h)); return; }
@@ -251,7 +266,7 @@ function lukis(): void {
         if (n === 'widget' || n === 'sesi') { const e = p.butang(n === 'sesi' ? T('Sesi Aktif') : 'Widget', ex, ey, w, h, () => bukaPanel(dipanel && panel?.jenis === n ? null : n), { id: n }); e.setAttribute('aria-expanded', String(!!dipanel && (panel!.jenis === n || (n === 'sesi' && panel!.jenis === 'baca')))); return; }
         const f = x!.tekan[n]; if (!f) return;
         const b = x!.kad.blok?.find((q) => (n === 'butang' ? q.jenis === 'butang' : q.jenis === 'pilih2')), pilihan = x!.kad.blok?.find((q) => q.jenis === 'pilihan'), i = Number(n.slice(7));
-        const label = n === 'kepala' ? T('Tutup: {tajuk}', { tajuk: x!.kad.tajuk }) : n === 'hantar' ? T('Hantar') : n.startsWith('pilihan') ? (pilihan?.jenis === 'pilihan' ? String([pilihan.senarai[i]].flat()[0]) : n) : b?.jenis === 'pilih2' ? (n === 'kiri' ? b.kiri : b.kanan)[1] : b?.jenis === 'butang' ? b.teks : n;
+        const label = n === 'kepala' ? T('Tutup: {tajuk}', { tajuk: x!.kad.tajuk }) : n === 'penuh' ? T('Baca skrin penuh') : n === 'hantar' ? T('Hantar') : n.startsWith('pilihan') ? (pilihan?.jenis === 'pilihan' ? String([pilihan.senarai[i]].flat()[0]) : n) : b?.jenis === 'pilih2' ? (n === 'kiri' ? b.kiri : b.kanan)[1] : b?.jenis === 'butang' ? b.teks : n;
         const e = p.butang(label, ex, ey, w, h, () => x!.tekan[n]!(), { id: n }); if (n.startsWith('pilihan') && !dipanel) e.setAttribute('aria-pressed', String(!!x!.tertekan?.includes(i)));
       },
     });

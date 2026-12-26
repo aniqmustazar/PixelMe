@@ -34,7 +34,7 @@ await klik(bubble, 'Senarai tugas'); semak('hamburger sekali lagi: tutup', !namp
 sim('lulus', 'siap'); await jeda(300); await klik(bubble, 'Siap!');
 await tetikus(null, 'gerak', ...kepala(), 'tunggu', 400); semak('tetikus atas avatar: hamburger muncul tanpa bubble', !!(await titik(bubble, 'Senarai tugas')) && (await teks(bubble)).length === 0);
 alat('tangkap', a.x - 100, a.y - 100, 1000, 560, bukti('fasa2-hamburger')); alat('gerak', a.x - 300, a.y - 700); await jeda(1100);
-const nButang = () => bubble("document.querySelectorAll('button').length"), awal = await nButang(); await jeda(900); const akhir = await nButang(); semak('hilang 1.5 saat selepas tetikus keluar', awal === 1 && akhir === 0, `${awal} lalu ${akhir}`);
+const nButang = () => bubble("document.querySelectorAll('button').length"), awal = await nButang(); await jeda(900); const akhir = await nButang(); semak('hilang 1.5 saat selepas tetikus keluar', awal === 2 && akhir === 0, `${awal} lalu ${akhir}`);
 
 await tetikus(null, 'gerak', ...kepala(), 'tunggu', 180, 'kanan', 'tunggu', 60); await jeda(400);
 semak('klik kanan: menu', (await teks(panel)).join('|') === 'Tukar ke mod couple|Senarai tugas|Tetapan notifikasi|Sambung telefon|Saiz avatar|K|S|B|Bahasa|BM|EN|Tutup PixelMe', (await teks(panel)).join('|'));
@@ -44,9 +44,9 @@ for (const [n, w] of [['Kecil', 680], ['Besar', 1180], ['Sederhana', 840]]) { aw
 const b = tetingkap().find((t) => t.w === 840 && t.h === 440); semak('kaki avatar kekal di tempat asal selepas tukar saiz', Math.abs(b.x - a.x) <= 3 && Math.abs(b.y - a.y) <= 3, `${b.x - a.x},${b.y - a.y}`);
 await klik(panel, 'Tetapan notifikasi'); semak('tetapan terbuka', (await teks(panel))[0] === 'Tetapan notifikasi');
 alat('tangkap', a.x - 100, a.y - 960, 1000, 1420, bukti('fasa2-tetapan'));
-const suis = [['Tugas siap', 'siap'], ['Perlukan kebenaran', 'kebenaran'], ['Perlukan jawapan', 'jawapan'], ['Ada ralat', 'ralat'], ['Claude Code', 'claude-code'], ['Codex', 'codex'], ['Claude chat', 'claude-chat'], ['ChatGPT', 'chatgpt'], ['Hantar ke telefon', 'telefon'], ['Jawab dari telefon', 'jawabTelefon'], ['Notifikasi', 'semua']];
-let ok = 0; for (const [label, k] of suis) { await klik(panel, label); if (tetapan().notifikasi[k] === false) ok++; await panel(`[...document.querySelectorAll('button')].find(e=>e.getAttribute('aria-label')===${JSON.stringify(label)}).click();1`); await jeda(80); if (tetapan().notifikasi[k] === true) ok++; }
-semak('11 suis notifikasi OFF dan ON, disimpan', ok === 22, `${ok}/22`);
+const suis = [['Tugas siap', 'siap'], ['Perlukan kebenaran', 'kebenaran'], ['Perlukan jawapan', 'jawapan'], ['Ada ralat', 'ralat'], ['Claude Code', 'claude-code'], ['Codex', 'codex'], ['Claude chat', 'claude-chat'], ['ChatGPT', 'chatgpt'], ['Bunyi', 'bunyi'], ['Beritahu walaupun ditutup', 'walauTutup'], ['Hantar ke telefon', 'telefon'], ['Jawab dari telefon', 'jawabTelefon'], ['Notifikasi', 'semua']];
+let ok = 0; for (const [label, k] of suis) { const mula = tetapan().notifikasi[k]; await klik(panel, label); if (tetapan().notifikasi[k] === !mula) ok++; await panel(`[...document.querySelectorAll('button')].find(e=>e.getAttribute('aria-label')===${JSON.stringify(label)}).click();1`); await jeda(80); if (tetapan().notifikasi[k] === mula) ok++; }
+semak('13 suis notifikasi bertukar dan balik semula, disimpan', ok === 26, `${ok}/26`);
 await panel("dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}));1"); await jeda(200); semak('Esc menutup panel', !nampakPanel());
 await tetikus(null, 'gerak', ...kepala(), 'tunggu', 180, 'kanan', 'tunggu', 60, 'pulang'); await jeda(400); const buka = nampakPanel();
 process.env.LATAR_AKTIF = '1'; const aktif = await latar('#334455', a.x + 500, a.y - 900, 300, 300, a.hwnd); delete process.env.LATAR_AKTIF;

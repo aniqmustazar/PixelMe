@@ -73,7 +73,7 @@ static class Sensor {
   public static void Fokus(IntPtr h, bool paksa) {
     var s = new StringBuilder(64); GetClassNameW(h, s, 64); string n = s.ToString(); uint pid; GetWindowThreadProcessId(h, out pid);
     n = pid == induk ? "pixelme" : n == "Progman" || n == "WorkerW" ? "desktop" : "app";
-    lock (kenal) { if (!paksa && n == fokus) return; fokus = n; Tulis("depan " + n); }
+    n += " " + h; lock (kenal) { if (!paksa && n == fokus) return; fokus = n; Tulis("depan " + n); }
   }
   public static void SemakFokus() { IntPtr h = GetForegroundWindow(); if (h != IntPtr.Zero) Fokus(h, false); }
   static void Pada(IntPtr k, uint e, IntPtr h, int o, int c, uint t, uint m) {
@@ -94,6 +94,7 @@ static class Sensor {
     SetWinEventHook(0x800C, 0x800C, IntPtr.Zero, simpan, 0, 0, 2);  // tajuk bertukar
     EnumWindows(delegate(IntPtr h, IntPtr l) { Kenali(h, "ada"); return true; }, IntPtr.Zero);
     var u = new Thread(delegate() { try { Uia.Pantau(Tulis); } catch { } }); u.IsBackground = true; u.Start();
+    var d = new Thread(delegate() { try { Tingkap.Dengar(Tulis); } catch { } }); d.IsBackground = true; d.Start();
     Mesej m; while (GetMessage(out m, IntPtr.Zero, 0, 0) > 0) { }
   }
 }

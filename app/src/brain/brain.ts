@@ -2,8 +2,9 @@ import type { App, BarisSenarai, IsiBubble, JenisBubble, Keadaan, Notifikasi, Pa
 import { T } from '../language.ts';
 import { isiBubble, masa as teksMasa, NAMA_APP, potong, tutupRahsia } from './text.ts';
 
-interface Perlu { jenis: 'kebenaran' | 'jawapan'; teks: string; masa: number; mini: boolean }
-interface Notis { jenis: JenisBubble; /** Dibina semasa dipapar, sebab bahasa boleh bertukar. */ isi: () => IsiBubble; app: App; masa: number; tempoh: number | null; mini: boolean; tampil: number | null }
+/** `umum`: dah diberitahu dengan bunyi atau notifikasi Windows. */
+interface Perlu { jenis: 'kebenaran' | 'jawapan'; teks: string; masa: number; mini: boolean; umum?: true }
+interface Notis { jenis: JenisBubble; /** Dibina semasa dipapar, sebab bahasa boleh bertukar. */ isi: () => IsiBubble; app: App; masa: number; tempoh: number | null; mini: boolean; tampil: number | null; umum?: true }
 interface Sesi {
   id: string; pautan: string; app: App; permukaan: Permukaan; projek: string; tajuk: string;
   aktif: 'FIKIR' | 'KERJA' | null; mula: number | null; akhir: number; akhirPeristiwa: number; pid: number;
@@ -81,13 +82,23 @@ export class Otak {
     return semua.some((s) => s.aktif === 'FIKIR') ? 'FIKIR' : 'RELAKS';
   }
 
-  private depan(): { isi: IsiBubble; rekod: Perlu | Notis; susun: number; masa: number } | undefined {
+  /** Semua yang boleh jadi bubble, ikut suis notifikasi. */
+  private notisHidup(): { sesi: string; isi: IsiBubble; rekod: Perlu | Notis; masa: number }[] {
     const n = this.notif();
-    if (!n.semua) return undefined;
-    const semua = [...this.sesi.values()].filter((s) => this.appOn(s.app, n)).flatMap((s) => [
-      ...[...s.perlu].map(([k, r]) => ({ isi: isiBubble(`${s.id}#${k}#${r.masa}`, r.jenis, s, r.teks, k, null), rekod: r as Perlu | Notis, masa: r.masa })),
-      ...(s.notis ? [{ isi: s.notis.isi(), rekod: s.notis as Perlu | Notis, masa: s.notis.masa }] : []),
-    ]).filter((b) => n[b.isi.jenis]).map((b) => ({ ...b, susun: SUSUNAN[b.isi.jenis] }));
+    return !n.semua ? [] : [...this.sesi.values()].filter((s) => this.appOn(s.app, n)).flatMap((s) => [
+      ...[...s.perlu].map(([k, r]) => ({ sesi: s.id, isi: isiBubble(`${s.id}#${k}#${r.masa}`, r.jenis, s, r.teks, k, null), rekod: r as Perlu | Notis, masa: r.masa })),
+      ...(s.notis ? [{ sesi: s.id, isi: s.notis.isi(), rekod: s.notis as Perlu | Notis, masa: s.notis.masa }] : []),
+    ]).filter((b) => n[b.isi.jenis]);
+  }
+  /** Yang belum diberitahu. Setiap satu hanya sekali. */
+  baru(): (IsiBubble & { sesi: string })[] {
+    const b = this.notisHidup().filter((x) => !x.rekod.umum);
+    for (const s of this.sesi.values()) for (const r of [...s.perlu.values(), s.notis]) if (r) r.umum = true; // yang suisnya OFF pun, supaya tak berbunyi lewat
+    return b.map((x) => ({ ...x.isi, sesi: x.sesi }));
+  }
+
+  private depan(): { isi: IsiBubble; rekod: Perlu | Notis; susun: number; masa: number } | undefined {
+    const semua = this.notisHidup().map((b) => ({ ...b, susun: SUSUNAN[b.isi.jenis] }));
     // Yang dah dikecilkan beri laluan kepada yang belum dibaca.
     return semua.sort((a, b) => Number(a.rekod.mini) - Number(b.rekod.mini) || a.susun - b.susun || b.masa - a.masa)[0];
   }
@@ -131,9 +142,9 @@ export class Otak {
   adaSesi(): boolean { return [...this.sesi.values()].some((s) => !s.ditutup); }
 
   /** Sesi yang masih terbuka. Yang terakhir menerima prompt atau siap di atas, supaya susunan tak melompat semasa AI bekerja. */
-  terbuka(): { sesi: string; app: App; permukaan: Permukaan; projek: string; tajuk: string; k: 'fikir' | 'kerja' | 'kebenaran' | 'jawapan' | 'rehat' }[] {
+  terbuka(): { sesi: string; app: App; permukaan: Permukaan; projek: string; tajuk: string; pid: number; pautan: string; k: 'fikir' | 'kerja' | 'kebenaran' | 'jawapan' | 'rehat' }[] {
     return [...this.sesi.values()].filter((s) => !s.ditutup).sort((a, b) => b.akhir - a.akhir)
-      .map((s) => ({ sesi: s.id, app: s.app, permukaan: s.permukaan, projek: s.projek, tajuk: s.tajuk, k: [...s.perlu.values()].at(-1)?.jenis ?? (s.aktif === 'FIKIR' ? 'fikir' : s.aktif ? 'kerja' : 'rehat') }));
+      .map((s) => ({ sesi: s.id, app: s.app, permukaan: s.permukaan, projek: s.projek, tajuk: s.tajuk, pid: s.pid, pautan: s.pautan, k: [...s.perlu.values()].at(-1)?.jenis ?? (s.aktif === 'FIKIR' ? 'fikir' : s.aktif ? 'kerja' : 'rehat') }));
   }
 
   /** Untuk telefon: semua perkara yang boleh jadi kad, tak kira suis notifikasi atau bubble mana yang sedang dipapar. */

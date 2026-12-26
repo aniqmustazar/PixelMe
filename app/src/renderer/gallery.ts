@@ -21,7 +21,7 @@ function bubble(b: Omit<PaparBubble, 'id' | 'mini'> | null, x: number, y: number
   const isi = b && { ...b, id: 'g', mini: !!o.mini }, ukuran = isi && saizBubble(isi, sf);
   const s = susunBubble({ sf, Za: Z, avatar: { x: 0, y: 0 }, kawasan: { x: o.kanan ? 0 : -9e3, y: o.atas ? 0 : -9e3, w: 18e3, h: 18e3 }, kumpulan: KUMPULAN[o.mod ?? 'solo'] }, ukuran, !!o.butang)!;
   p.asal = { x: x * Z + Math.round(s.tetingkap.x * sf), y: y * Z + Math.round(s.tetingkap.y * sf) };
-  lukisBubble(p, s, isi, ukuran, jumlah, { bubble: tiada, hamburger: tiada }); p.asal = { x: 0, y: 0 };
+  lukisBubble(p, s, isi, ukuran, jumlah, { bubble: tiada, hamburger: tiada, sesi: tiada, izin: tiada }); p.asal = { x: 0, y: 0 };
 }
 function panel(d: DataPanel, x: number, y: number): void { p.asal = { x: x * Z, y: y * Z }; lukisPanel(p, d, tiada); p.asal = { x: 0, y: 0 }; }
 

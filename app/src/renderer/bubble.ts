@@ -11,7 +11,7 @@ terima('bubble:papar', ({ bahasa, no, bubble, butang, jumlah, G }) => {
   if (!s) papan.kosong();
   else {
     const siap = papan.mula(s.tetingkap.w, s.tetingkap.h, G.sf);
-    lukisBubble(papan, s, bubble, ukuran, jumlah, { bubble: () => hantar('bubble:klik', bubble!.id), hamburger: () => hantar('bubble:hamburger') });
+    lukisBubble(papan, s, bubble, ukuran, jumlah, { bubble: () => hantar('bubble:klik', bubble!.id), hamburger: () => hantar('bubble:hamburger'), sesi: () => hantar('bubble:sesi'), izin: (i) => hantar('bubble:izin', i) });
     siap();
   }
   hantar('bubble:susun', { no, susunan: s });
