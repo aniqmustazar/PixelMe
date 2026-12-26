@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import type { App, Mod, Notifikasi, Peristiwa } from '../types.ts';
 import type { Otak, Rekod } from '../brain/brain.ts';
 import { jawapanPenuh, NAMA_APP, potong, tempat, tutupRahsia } from '../brain/text.ts';
-import { semakKeLaptop, type Balasan, type JenisKad, type KadTelefon, type KeTelefon, type Langganan, type MesejHasil, type MesejJawab, type MesejWidget, type SaizWidget, type SesiTelefon } from '../phone/messages.ts';
+import { semakKeLaptop, type Balasan, type JenisKad, type KadTelefon, type KeTelefon, type Langganan, type MesejHasil, type MesejJawab, type MesejRajah, type MesejWidget, type SaizWidget, type SesiTelefon } from '../phone/messages.ts';
 import type { DataWidget } from '../phone/widget.ts';
 import { buka, idBaru, kunci, rahsiaBaru, rahsiaSah, token, tutup } from '../phone/crypto.ts';
 import { Jambatan } from './bridge.ts';
@@ -18,7 +18,7 @@ interface Simpanan { alamat: string; rahsiaLaptop: string; rahsia: string | null
 export interface OpsyenTelefon {
   dir: string; sulit: { tutup(s: string): string; buka(s: string): string };
   otak: Otak; tunggu: Tunggu; mod: () => Mod; notifikasi: () => Notifikasi; terima: (p: Peristiwa) => void;
-  lukis: (k: SaizWidget, d: DataWidget) => Promise<Pick<MesejWidget, 'png' | 'putus' | 'kotak'>>;
+  lukis: (k: SaizWidget, d: DataWidget) => Promise<Pick<MesejWidget, 'png' | 'putus' | 'kotak'>>; rajah: (kod: string) => Promise<Pick<MesejRajah, 'png' | 'w' | 'h'>>;
   berubah: () => void; log: (s: string) => void; ambil?: typeof fetch;
 }
 export type PaparanTelefon = { cara: 'tiada' } | { cara: 'qr'; pautan: string } | { cara: 'disambung'; dilihat: number; adaNotis: boolean };
@@ -97,6 +97,7 @@ export class Telefon {
     this.s!.dilihat = Date.now();
     if (m.t === 'hai') { if (m.langganan && langgananSah(m.langganan)) this.s!.langganan = m.langganan; this.simpan(); }
     if (m.t === 'baca') { const x = [...this.balasan.values()].find((b) => b.id === m.id); return this.hantar({ v: 1, t: 'balasan', masa: Date.now(), id: m.id, senarai: x?.senarai ?? [] }); }
+    if (m.t === 'rajah') { const { id } = m; return void this.o.rajah(m.kod).catch(() => { this.o.log('telefon: rajah gagal'); return { png: '', w: 0, h: 0 }; }).then((g) => this.hantar({ v: 1, t: 'rajah', masa: Date.now(), id, ...g })); }
     if (m.t === 'jawab') this.hantar(this.jawab(m)); else this.kunciAkhir = '';
     this.kemaskini(Date.now()); this.o.berubah();
   }

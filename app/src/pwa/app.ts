@@ -7,8 +7,8 @@ import { Papan, sediaFon } from '../renderer/base.ts';
 import { ukur, type Blok, type Helaian, type Kad } from '../phone/draw.ts';
 import type { KadTelefon, KeTelefon, MesejBalasan, MesejJawab, MesejKeadaan, SesiTelefon } from '../phone/messages.ts';
 import { DUDUK, ikonKad, jam, lalu, skrinApp } from '../phone/screens.ts';
-import { rahsiaSah } from '../phone/crypto.ts';
-import { jawapan as binaJawapan } from './markdown.ts';
+import { idBaru, rahsiaSah } from '../phone/crypto.ts';
+import { jawapan as binaJawapan, type Rajah } from './markdown.ts';
 import { Notis } from './notifications.ts';
 import { Sambungan } from './connection.ts';
 
@@ -24,6 +24,7 @@ let kini: KadTelefon | null = null, tukarKad = 0;
 let utama = new URLSearchParams(location.search).get('i') ?? ''; // kad dari notifikasi, atau yang dibuka dari Session Active
 /** Panel yang user buka sendiri di atas kad. `abai`: kad yang dah ada semasa ia dibuka. `masa`: jawapan yang sedang dibaca, 0 untuk yang terbaru. */
 let panel: { jenis: 'widget' | 'sesi' | 'baca'; abai: string; sesi?: SesiTelefon; masa: number } | null = null, balasan: MesejBalasan | null = null;
+const rajah = new Map<string, { id: string; g: Rajah | null }>(); let nomborRajah = 0;
 const ditutup = new Set<string>(), draf = new Map<string, string>();
 let pilih: number[] = [], jawapan: (number[] | string)[] = [], dibuka = false, habis = false;
 let hantaran: { teks: string; kunci: boolean; jam: number } | null = null;
@@ -32,8 +33,13 @@ let skrip = '', cubaSkema = 0, salin = ''; let bermula = Date.now();
 const pemain = new Pemain(data, Date.now()), MENGHANTAR = 'Menghantar…', PUTUS = 'Laptop terputus. Jawapan belum dihantar.', /** u */ KOTAK = 126;
 
 const notis = new Notis(() => { hai(); lukis(); }, () => { if (!sibuk()) location.reload(); }), daftar = diHome ? notis.mula(!dalamWidget) : Promise.resolve();
-const s = new Sambungan(dalamWidget ? hash.slice(1) : hash, dalamWidget, { pada: terima, hai, tukar: () => { if (!s.ada && hantaran?.teks === MENGHANTAR) beri(PUTUS, false); lukis(); } });
+const s = new Sambungan(dalamWidget ? hash.slice(1) : hash, dalamWidget, { pada: terima, hai: () => { hai(); for (const [kod, x] of rajah) if (!x.g) s.hantar({ t: 'rajah', id: x.id, kod }); }, tukar: () => { if (!s.ada && hantaran?.teks === MENGHANTAR) beri(PUTUS, false); lukis(); } });
 function hai(): void { s.hantar({ t: 'hai', langganan: notis.langganan }); }
+/** Rajah Mermaid ikut kodnya. Laptop yang melukis, sebab kod daripada AI tak patut dijalankan dalam app yang memegang rahsia dan boleh menekan Allow. */
+function ambilRajah(kod: string): Rajah | null {
+  let x = rajah.get(kod); if (x) return x.g;
+  if (rajah.size >= 20) rajah.delete(rajah.keys().next().value!); rajah.set(kod, x = { id: idBaru(), g: null }); s.hantar({ t: 'rajah', id: x.id, kod }); return null; // tak bersambung: diminta semula bila laptop ada
+}
 
 function terima(m: KeTelefon): void {
   if (m.t === 'hasil') {
@@ -43,6 +49,7 @@ function terima(m: KeTelefon): void {
     beri(m.sebab === 'dihantar' ? 'Dihantar.' : m.sebab === 'laptop' ? 'Jawab di laptop.' : 'Dah dijawab di laptop.', true); return;
   }
   if (m.t === 'balasan') { if (m.id === panel?.sesi?.id) { balasan = m; panel.masa ||= m.senarai.at(-1)?.masa ?? 0; lukis(); } return; }
+  if (m.t === 'rajah') { for (const x of rajah.values()) if (x.id === m.id) { x.g = { url: m.png && `data:image/png;base64,${m.png}`, w: m.w, h: m.h }; nomborRajah++; siapSusun.clear(); lukis(); } return; }
   if (m.t !== 'keadaan') return;
   keadaan = m; bezaMasa = m.masa - Date.now();
   if (pemain.mod !== m.mod) pemain.tukarMod(Date.now()); pemain.setKeadaan(m.k, m.kad[0]?.jenis === 'siap');
@@ -100,7 +107,7 @@ const siapSusun = new Map<string, { nod: HTMLElement; h: number }>();
 /** Jawapan AI pada lebar kotak semasa. Diingat, sebab `lukis` dipanggil pada setiap bingkai. `h` dalam u. */
 function susunJawapan(teks: string, lebar: number): { nod: HTMLElement; h: number } {
   const k = p.Z / p.sf, w = (lebar - 42) * k, kunci = `${w}|${teks}`; let x = siapSusun.get(kunci); if (x) return x;
-  const { nod, tinggi } = binaJawapan(teks, w, kotakUkur); x = { nod, h: Math.ceil(tinggi / k - 0.01) }; if (siapSusun.size > 20) siapSusun.clear(); siapSusun.set(kunci, x); return x;
+  const { nod, tinggi } = binaJawapan(teks, w, kotakUkur, ambilRajah); x = { nod, h: Math.ceil(tinggi / k - 0.01) }; if (siapSusun.size > 20) siapSusun.clear(); siapSusun.set(kunci, x); return x;
 }
 function kadApp(k: KadTelefon, lebar: number): Paparan {
   const app = NAMA_APP[k.app], tempoh = lalu(Date.now() + bezaMasa - k.sejak), mati = !!hantaran?.kunci || !s.ada, blok: Blok[] = [], tekan: Paparan['tekan'] = {}, teks = !!drafKini().trim();
@@ -220,7 +227,7 @@ function lukis(): void {
   const dipanel = panel && !(perlu && kini!.id !== panel.abai) ? kadPanel(L) : null, guna = !dipanel && !(sedia && (!perlu || !s.rahsia)) && !!kini;
   const x = dipanel ?? (sedia && (!perlu || !s.rahsia) ? sedia : kini ? kadApp(kini, L) : !keadaan && !s.ada && Date.now() - bermula > 5000 ? langkah('laptop_putus', 'Laptop terputus', s.sejak ? `Kali terakhir disambung ${jam(s.sejak)}.` : 'Hidupkan laptop dan buka PixelMe.', [], {}) : null); if (x?.tekan['kepala']) x.kad.tutup = true;
   const sambung = !diHome || !s.rahsia ? null : keadaan?.senarai ?? null;
-  const a = pemain.frame, kunciBaru = JSON.stringify([x?.kad, x?.medan, sambung, keadaan?.sesi?.length, s.ada, hantaran?.kunci, L, T, atas, a.mod, DUDUK.has(a.nama), x && Object.keys(x.tekan)]);
+  const a = pemain.frame, kunciBaru = JSON.stringify([x?.kad, nomborRajah, x?.medan, sambung, keadaan?.sesi?.length, s.ada, hantaran?.kunci, L, T, atas, a.mod, DUDUK.has(a.nama), x && Object.keys(x.tekan)]);
   if (kunciBaru === kunciLukis) return; kunciLukis = kunciBaru;
   let adaMedan = false, adaArahan = false;
   const kotak = (ex: number, ey: number, w: number, h: number) => ({ left: `${ex * k}px`, top: `${ey * k}px`, width: `${w * k}px`, height: `${h * k}px` });
@@ -246,7 +253,8 @@ function lukis(): void {
   if (adaMedan) { medan.placeholder = x!.medan ?? ''; medan.setAttribute('aria-label', x!.medan ?? ''); medan.disabled = !!hantaran?.kunci; const v = drafKini(); if (medan.value !== v) medan.value = v; }
   letakMedan();
   arahanKad = adaArahan && guna; const kunciKotak = `${guna ? kini!.id : 'panel'}|${x?.nod?.style.width ?? ''}|${x?.arahan ?? ''}`;
-  if (adaArahan && terbukaAkhir !== kunciKotak) { terbukaAkhir = kunciKotak; kotakArahan.className = x!.nod ? 'f-isi' : 'f-arahan'; kotakArahan.replaceChildren(x!.nod ?? x!.arahan!); kotakArahan.scrollTop = 0; }
+  // Rajah yang baru sampai menukar isi kotak yang sama, jadi kedudukan tatal dikekalkan.
+  if (adaArahan && (terbukaAkhir !== kunciKotak || (x!.nod && kotakArahan.firstChild !== x!.nod))) { const y = terbukaAkhir === kunciKotak ? kotakArahan.scrollTop : 0; terbukaAkhir = kunciKotak; kotakArahan.className = x!.nod ? 'f-isi' : 'f-arahan'; kotakArahan.replaceChildren(x!.nod ?? x!.arahan!); kotakArahan.scrollTop = y; }
   if (!adaArahan) terbukaAkhir = '';
   semakHabis();
 }

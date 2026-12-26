@@ -2,7 +2,7 @@
 // Hanya elemen dan teks yang dibina di sini. HTML daripada AI dipapar sebagai tulisan, dan pautan tak boleh ditekan.
 export type Isi = (string | { g: 'tebal' | 'condong' | 'potong' | 'kod' | 'pautan'; isi: Isi })[];
 export interface Jadual { j: 'jadual'; kepala: Isi[]; baris: Isi[][]; kanan: boolean[] }
-export type Blok = { j: 'teks'; isi: Isi } | { j: 'tajuk'; aras: number; isi: Isi } | { j: 'item'; aras: number; tanda: string; isi: Isi } | { j: 'petikan'; isi: Blok[] } | { j: 'kod'; teks: string } | { j: 'garis' } | Jadual;
+export type Blok = { j: 'teks'; isi: Isi } | { j: 'tajuk'; aras: number; isi: Isi } | { j: 'item'; aras: number; tanda: string; isi: Isi } | { j: 'petikan'; isi: Blok[] } | { j: 'kod'; bahasa: string; teks: string } | { j: 'garis' } | Jadual;
 
 const DALAM = 5; // had sarang, supaya teks yang pelik tak membina pokok yang sangat dalam
 const POLA = /(?<!`)(?<pagar>`+)(?!`)(?<kod>[\s\S]+?)(?<!`)\k<pagar>(?!`)|(?<gambar>!?)\[(?<label>(?:[^[\]]|\[[^[\]]*\])*)\]\((?<url>[^()\n]*(?:\([^()\n]*\)[^()\n]*)*)\)|\*\*(?=\S)(?<tebal>[\s\S]*?\S)\*\*(?!\*)|(?<!\w)__(?=\S)(?<tebal2>[\s\S]*?\S)__(?!\w)|~~(?=\S)(?<potong>[\s\S]*?\S)~~|(?<![\w*])\*(?=[^\s*])(?<condong>[^*\n]*[^\s*])\*(?![\w*])|(?<!\w)_(?=[^\s_])(?<condong2>[^_\n]*[^\s_])_(?!\w)|\\(?<lari>[*_`|[\]#~<>])|(?<baris><br\s*\/?>)/g;
@@ -25,7 +25,7 @@ export function baris(s: string, n = 0): Isi {
   if (i < s.length) o.push(s.slice(i)); return o;
 }
 
-const PAGAR = /^(\s*)(`{3,}|~{3,})[^`]*$/, TAJUK = /^\s{0,3}(#{1,6})\s+(.+?)(?:\s+#+)?\s*$/, GARIS = /^\s{0,3}([-*_])(?:\s*\1){2,}\s*$/, PETIKAN = /^\s*>\s?(.*)$/, ITEM = /^(\s*)([-*+•]|\d{1,9}[.)])\s+(.*)$/, PISAH = /^\s*\|?\s*:?-+:?\s*(?:\|\s*:?-+:?\s*)*\|?\s*$/, NOMBOR = /^[-+−]?(?:RM|[$€£])?\s*\d[\d.,\s]*(?:%|x|ms|s|MB|KB|GB)?$|^[-–—]?$/i;
+const PAGAR = /^(\s*)(`{3,}|~{3,})\s*([\w+-]*)[^`]*$/, TAJUK = /^\s{0,3}(#{1,6})\s+(.+?)(?:\s+#+)?\s*$/, GARIS = /^\s{0,3}([-*_])(?:\s*\1){2,}\s*$/, PETIKAN = /^\s*>\s?(.*)$/, ITEM = /^(\s*)([-*+•]|\d{1,9}[.)])\s+(.*)$/, PISAH = /^\s*\|?\s*:?-+:?\s*(?:\|\s*:?-+:?\s*)*\|?\s*$/, NOMBOR = /^[-+−]?(?:RM|[$€£])?\s*\d[\d.,\s]*(?:%|x|ms|s|MB|KB|GB)?$|^[-–—]?$/i;
 const sel = (s: string) => s.trim().replace(/^\|/, '').replace(/(?<!\\)\|$/, '').split(/(?<!\\)\|/).map((x) => x.trim().replaceAll('\\|', '|'));
 const adaJadual = (b: string[], i: number) => b[i]!.includes('|') && PISAH.test(b[i + 1] ?? '') && b[i + 1]!.includes('-') && sel(b[i]!).length === sel(b[i + 1]!).length;
 const mulaBlok = (b: string[], i: number) => [PAGAR, TAJUK, GARIS, PETIKAN, ITEM].some((r) => r.test(b[i]!)) || adaJadual(b, i);
@@ -36,7 +36,7 @@ export function hurai(teks: string, n = 0): Blok[] {
     const s = b[i]!; if (!s.trim()) { i++; continue; }
     if ((m = PAGAR.exec(s))) {
       const tutup = new RegExp(`^\\s*${m[2]![0]}{${m[2]!.length},}\\s*$`), kiri = new RegExp(`^\\s{0,${m[1]!.length}}`), k: string[] = []; i++;
-      while (i < b.length && !tutup.test(b[i]!)) k.push(b[i++]!.replace(kiri, '')); i++; o.push({ j: 'kod', teks: k.join('\n') });
+      while (i < b.length && !tutup.test(b[i]!)) k.push(b[i++]!.replace(kiri, '')); i++; o.push({ j: 'kod', bahasa: m[3]!.toLowerCase(), teks: k.join('\n') });
     } else if ((m = TAJUK.exec(s))) { o.push({ j: 'tajuk', aras: m[1]!.length, isi: baris(m[2]!) }); i++; }
     else if (adaJadual(b, i)) {
       const kepala = sel(s), arah = sel(b[i + 1]!), isi: string[][] = []; i += 2;
@@ -65,17 +65,26 @@ function jadual(t: Jadual): HTMLElement {
 }
 /** Jadual yang terlalu lebar: satu kad setiap baris, dengan nama lajur di depan setiap nilai. */
 const kadJadual = (t: Jadual): HTMLElement => elemen('div', '', ...t.baris.map((r) => elemen('div', 'j-kad', ...r.flatMap((x, j) => (!x.length ? [] : [j ? elemen('div', '', ...(t.kepala[j]!.length ? [elemen('b', 'j-label', ...isiElemen(t.kepala[j]!), ': ')] : []), ...isiElemen(x)) : elemen('div', 'j-nama', ...isiElemen(x))])))));
-function blokElemen(b: Blok, lebar: Map<HTMLElement, Jadual>): HTMLElement {
+/** Rajah yang dilukis oleh laptop. `url` kosong: gagal. Null: belum sampai, jadi kodnya dipapar dahulu. */
+export interface Rajah { url: string; w: number; h: number }
+type Ambil = (kod: string) => Rajah | null;
+function rajah(kod: string, px: number, ambil: Ambil): HTMLElement {
+  const g = ambil(kod), pre = elemen('pre', '', kod); if (!g) return pre;
+  if (!g.url) return elemen('div', '', elemen('div', 'j-nota', 'Rajah ini tak dapat dilukis. Ini kodnya:'), pre);
+  // Rajah lebar dikecilkan sehingga 65% sahaja, supaya tulisannya masih boleh dibaca. Selebihnya ditatal ke tepi.
+  const e = document.createElement('img'), w = Math.min(g.w, Math.max(px, g.w * 0.65)); e.alt = 'Rajah'; e.src = g.url; e.style.width = `${w}px`; e.style.height = `${w * g.h / g.w}px`; return elemen('div', 'j-rajah', e);
+}
+function blokElemen(b: Blok, px: number, lebar: Map<HTMLElement, Jadual>, ambil: Ambil): HTMLElement {
   if (b.j === 'jadual') { const e = jadual(b); lebar.set(e, b); return e; }
-  if (b.j === 'kod') return elemen('pre', '', b.teks);
+  if (b.j === 'kod') return b.bahasa === 'mermaid' && b.teks.trim() ? rajah(b.teks, px, ambil) : elemen('pre', '', b.teks);
   if (b.j === 'garis') return elemen('hr', '');
-  if (b.j === 'petikan') return elemen('blockquote', '', ...b.isi.map((x) => blokElemen(x, lebar)));
+  if (b.j === 'petikan') return elemen('blockquote', '', ...b.isi.map((x) => blokElemen(x, px, lebar, ambil)));
   if (b.j === 'item') { const e = elemen('div', 'j-item', elemen('b', 'j-tanda', `${b.tanda} `), ...isiElemen(b.isi)); e.style.marginLeft = `${(b.aras - 1) * 16}px`; return e; }
   return elemen('div', b.j === 'tajuk' ? `j-tajuk${b.aras > 2 ? ' kecil' : ''}` : 'j-teks', ...isiElemen(b.isi));
 }
 /** Bina jawapan pada lebar `px`. `tempat`: kotak ukur dalam halaman, sebab jadual hanya tahu ia terlalu lebar selepas disusun. */
-export function jawapan(teks: string, px: number, tempat: HTMLElement): { nod: HTMLElement; tinggi: number } {
-  const lebar = new Map<HTMLElement, Jadual>(), nod = elemen('div', 'f-isi jawapan', ...hurai(teks).map((b) => blokElemen(b, lebar))); nod.style.width = `${px}px`; tempat.append(nod);
+export function jawapan(teks: string, px: number, tempat: HTMLElement, ambil: Ambil = () => null): { nod: HTMLElement; tinggi: number } {
+  const lebar = new Map<HTMLElement, Jadual>(), nod = elemen('div', 'f-isi jawapan', ...hurai(teks).map((b) => blokElemen(b, px, lebar, ambil))); nod.style.width = `${px}px`; tempat.append(nod);
   for (const [e, t] of lebar) if (t.baris.length && (e.offsetWidth > e.parentElement!.clientWidth + 1 || [...e.querySelectorAll('tr')].some((r) => r.offsetHeight > 132))) e.replaceWith(kadJadual(t)); // 132: lebih enam baris tulisan
   const tinggi = nod.getBoundingClientRect().height; nod.remove(); return { nod, tinggi };
 }

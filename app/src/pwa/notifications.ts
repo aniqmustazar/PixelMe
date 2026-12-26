@@ -20,14 +20,15 @@ export class Notis {
   /** Dipanggil pada setiap keadaan baru dari laptop. Kunci laptop bertukar selepas disambung semula, jadi langganan lama dibuang. */
   async semak(kunci: string, perlu: number): Promise<void> {
     const n = navigator as { setAppBadge?: (n: number) => Promise<void> }; n.setAppBadge?.(perlu).catch(() => undefined);
-    if (this.kunci === kunci) return; this.kunci = kunci; if (this.izin === 'granted') { await this.langgan(); this.berubah(); }
+    if (this.kunci === kunci) return; this.kunci = kunci; if (this.izin === 'granted' && await this.langgan()) this.berubah(); // gagal: jangan beritahu laptop, sebab jawapannya memanggil fungsi ini semula tanpa henti
   }
-  private async langgan(): Promise<void> {
-    const k = dariB64(this.kunci); if (!this.daftar || !k || k.length !== 65 || this.sedang) return; this.sedang = true;
+  private async langgan(): Promise<boolean> {
+    const k = dariB64(this.kunci); if (!this.daftar || !k || k.length !== 65 || this.sedang) return false; this.sedang = true;
     try {
       await navigator.serviceWorker.ready; const lama = await this.daftar.pushManager.getSubscription(), kunciLama = lama?.options.applicationServerKey;
       if (lama && kunciLama && b64(new Uint8Array(kunciLama)) === this.kunci) this.simpan(lama);
       else { await lama?.unsubscribe(); this.simpan(await this.daftar.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: k as Uint8Array<ArrayBuffer> })); }
-    } catch { this.kunci = ''; /* cuba lagi pada keadaan seterusnya */ } finally { this.sedang = false; }
+      return true;
+    } catch { this.kunci = ''; return false; /* cuba lagi pada keadaan seterusnya */ } finally { this.sedang = false; }
   }
 }

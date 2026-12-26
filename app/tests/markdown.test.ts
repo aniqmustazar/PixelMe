@@ -13,9 +13,9 @@ test('jadual: lajur nombor ke kanan, sel kurang atau lebih tak hilang, dan paip 
   assert.equal(hurai('a | b biasa\nbukan jadual')[0]?.j, 'teks');
 });
 test('blok: tajuk, senarai bersarang, kotak semak, petikan, garis dan kod', () => {
-  assert.deepEqual(hurai('## Tajuk\n- satu\n  - dua\n    sambungan\n3. tiga\n- [x] siap\n---\n> petik\n\n  ```mermaid\n  graph TD\n    A-->B\n  ```').map((x) => (x.j === 'item' ? [x.j, x.aras, x.tanda, rata(x.isi)] : x.j === 'kod' ? [x.j, x.teks] : [x.j])),
-    [['tajuk'], ['item', 1, '•', 'satu'], ['item', 2, '•', 'dua\nsambungan'], ['item', 1, '3.', 'tiga'], ['item', 1, '☑', 'siap'], ['garis'], ['petikan'], ['kod', 'graph TD\n  A-->B']]);
-  assert.deepEqual(hurai('```js\nbelum ditutup | x\n# bukan tajuk'), [{ j: 'kod', teks: 'belum ditutup | x\n# bukan tajuk' }]);
+  assert.deepEqual(hurai('## Tajuk\n- satu\n  - dua\n    sambungan\n3. tiga\n- [x] siap\n---\n> petik\n\n  ```mermaid\n  graph TD\n    A-->B\n  ```').map((x) => (x.j === 'item' ? [x.j, x.aras, x.tanda, rata(x.isi)] : x.j === 'kod' ? [x.j, x.bahasa, x.teks] : [x.j])),
+    [['tajuk'], ['item', 1, '•', 'satu'], ['item', 2, '•', 'dua\nsambungan'], ['item', 1, '3.', 'tiga'], ['item', 1, '☑', 'siap'], ['garis'], ['petikan'], ['kod', 'mermaid', 'graph TD\n  A-->B']]);
+  assert.deepEqual(hurai('```js\nbelum ditutup | x\n# bukan tajuk'), [{ j: 'kod', bahasa: 'js', teks: 'belum ditutup | x\n# bukan tajuk' }]);
 });
 test('dalam baris: nama fail dengan _ kekal, pautan jadi nama, dan HTML hanya tulisan', () => {
   assert.deepEqual(baris('Laporan_Contoh_Akhir 2 * 3 * 4 **tebal _dua_** `**kod**`'), ['Laporan_Contoh_Akhir 2 * 3 * 4 ', { g: 'tebal', isi: ['tebal ', { g: 'condong', isi: ['dua'] }] }, ' ', { g: 'kod', isi: ['**kod**'] }]);

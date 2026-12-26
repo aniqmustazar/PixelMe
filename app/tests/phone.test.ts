@@ -11,7 +11,8 @@ import { Telefon } from '../src/main/phone.ts';
 import { tulisAtom } from '../src/main/settings.ts';
 import { Tunggu, type Keluaran, type Permintaan } from '../src/main/pending-requests.ts';
 import type { KeLaptop, KeTelefon, MesejBalasan, MesejHasil, MesejKeadaan, MesejRahsia, MesejWidget } from '../src/phone/messages.ts';
-import { buka, kunci, rahsiaBaru, token, tutup } from '../src/phone/crypto.ts';
+import { b64, buka, kunci, rahsiaBaru, token, tutup } from '../src/phone/crypto.ts';
+import { Notis } from '../src/pwa/notifications.ts';
 
 const jeda = (ms = 0) => new Promise((r) => setTimeout(r, ms));
 function sedia() {
@@ -20,12 +21,12 @@ function sedia() {
   writeFileSync(join(dir, 'rumah.json'), JSON.stringify({ alamat: 'https://pixelme-uji.contoh.workers.dev', rahsia: rahsiaLaptop }));
   const terima = (p: Peristiwa) => { otak.terima(p, Date.now()); tunggu.bergerak(p); t.kemaskini(Date.now()); };
   const tunggu = new Tunggu({ boleh: () => t.disambung, hidup: () => true, diam: () => x.diam, berubah: () => t.kemaskini(Date.now()) });
-  const buat = () => { const t = new Telefon({ dir, otak, tunggu, mod: () => 'solo', notifikasi: () => notif, terima, lukis: async (k, d) => ({ png: `gambar ${k}`, putus: 'putus', kotak: d.kad ? [{ x: 1, y: 2, w: 3, h: 4, id: d.kad.id, buat: 'tak' }] : [] }), berubah: () => undefined, log: (s) => log.push(s),
+  const buat = () => { const t = new Telefon({ dir, otak, tunggu, mod: () => 'solo', notifikasi: () => notif, terima, lukis: async (k, d) => ({ png: `gambar ${k}`, putus: 'putus', kotak: d.kad ? [{ x: 1, y: 2, w: 3, h: 4, id: d.kad.id, buat: 'tak' }] : [] }), rajah: async (kod) => { if (kod === 'rosak') throw new Error('rosak'); return { png: 'cG5n', w: 10, h: 20 }; }, berubah: () => undefined, log: (s) => log.push(s),
     sulit: { tutup: (s) => Buffer.from(s).toString('hex'), buka: (s) => Buffer.from(s, 'hex').toString() }, ambil: (async (u: string, o: { headers: Record<string, string> }) => { if (!x.kod) throw new Error('tiada internet'); push.push({ url: u, ttl: o.headers['TTL']! }); return new Response(null, { status: x.kod }); }) as unknown as typeof fetch });
     (t as unknown as { jambatan: object }).jambatan = { mula() {}, henti() {}, segera() {}, hantar: (m: Record<string, unknown>) => trafik.push(m) }; return t; };
   const t: Telefon = buat(); t.mula();
   const dariRumah = (m: object) => (t as unknown as { dariRumah(m: object): void }).dariRumah(m);
-  const telefon = (r: string) => ({ hantar: (m: Omit<Extract<KeLaptop, { t: 'jawab' }>, 'v' | 'masa'> | { t: 'hai'; langganan: unknown } | { t: 'baca'; id: string }) => dariRumah({ t: 'sulit', d: tutup({ v: 1, masa: Date.now(), ...m }, kunci(r, 'ke-laptop')) }), terima: () => trafik.filter((m) => m['t'] === 'sulit').map((m) => buka(m['d'], kunci(r, 'ke-telefon')) as KeTelefon | null).filter((m) => !!m) });
+  const telefon = (r: string) => ({ hantar: (m: Omit<Extract<KeLaptop, { t: 'jawab' }>, 'v' | 'masa'> | { t: 'hai'; langganan: unknown } | { t: 'baca'; id: string } | { t: 'rajah'; id: string; kod: string }) => dariRumah({ t: 'sulit', d: tutup({ v: 1, masa: Date.now(), ...m }, kunci(r, 'ke-laptop')) }), terima: () => trafik.filter((m) => m['t'] === 'sulit').map((m) => buka(m['d'], kunci(r, 'ke-telefon')) as KeTelefon | null).filter((m) => !!m) });
   const hash = () => (trafik.filter((m) => m['t'] === 'token').at(-1)?.['hash'] ?? []) as string[], cincang = (r: string) => createHash('sha256').update(token(r)).digest('hex');
   const pasang = () => { t.sediaQr(); const p = t.paparan; assert.equal(p.cara, 'qr'); const lama = p.cara === 'qr' ? p.pautan.split('#')[1]! : ''; dariRumah({ t: 'telefon', n: 1 }); telefon(lama).hantar({ t: 'hai', langganan: null }); const baru = (telefon(lama).terima().at(-1) as MesejRahsia).rahsia; telefon(baru).hantar({ t: 'hai', langganan: null }); return { lama, baru, tel: telefon(baru) }; };
   const alat = (o: Partial<Permintaan> = {}): Permintaan => ({ app: 'codex', permukaan: 'terminal', sesi: 's1', projek: 'portfolio', peristiwa: 'PermissionRequest', alat: 'Bash', kunci: 'Bash:1', input: { command: 'npm install' }, teks: '', masa: Date.now(), pid: 0, ...o });
@@ -102,6 +103,20 @@ test('sesi terbuka: 10 jawapan terakhir boleh dibaca semula, dan hilang bila ses
   s.e('tutup'); assert.deepEqual(s.keadaan(tel).sesi, []); s.t.kemaskini(Date.now() + 61_000); assert.deepEqual(baca(sesi[0]!.id), []);
   s.e('prompt', { sesi: 's2' }); s.tahan({ sesi: 's2', peristiwa: 'Stop', alat: '', kunci: '', input: {}, teks: 'Lagi' }); const id = s.keadaan(tel).sesi![0]!.id; assert.deepEqual(baca(id), ['Lagi']); s.t.putuskan(); s.tahan({ sesi: 's2', peristiwa: 'Stop', alat: '', kunci: '', input: {}, teks: 'Rahsia' });
   assert.equal((s.t as unknown as { balasan: Map<string, unknown> }).balasan.size, 0, 'diputuskan: jawapan dibuang dan tak disimpan lagi');
+});
+test('rajah: dilukis di laptop dan dihantar dengan id yang diminta, dan yang rosak dijawab kosong', async () => {
+  const s = sedia(), { tel } = s.pasang(), id = 'r'.repeat(22), minta = async (kod: string, i = id) => { const n = tel.terima().length; tel.hantar({ t: 'rajah', id: i, kod }); await jeda(5); return tel.terima().slice(n).filter((m) => m.t === 'rajah').map(({ masa: _, ...m }) => m); };
+  assert.deepEqual(await minta('graph TD\n  A-->B'), [{ v: 1, t: 'rajah', id, png: 'cG5n', w: 10, h: 20 }]); assert.deepEqual(await minta('rosak'), [{ v: 1, t: 'rajah', id, png: '', w: 0, h: 0 }]);
+  assert.deepEqual([await minta(''), await minta('graph TD', 'pendek')], [[], []], 'tanpa kod atau id yang sah: tiada jawapan'); assert.ok(s.log.includes('telefon: rajah gagal') && !s.log.join().includes('graph'));
+});
+test('notifikasi: langganan yang gagal tak memanggil laptop, supaya kedua-duanya tak saling memanggil tanpa henti', async () => {
+  let gagal = true, n = 0; const l = { endpoint: 'https://web.push.apple.com/x', options: {}, getKey: () => new ArrayBuffer(1), unsubscribe: async () => true };
+  const daftar = { pushManager: { getSubscription: async () => null, subscribe: async () => { if (gagal) throw new Error('tiada rangkaian'); return l; } } }, g = globalThis as Record<string, unknown>, lama = Object.getOwnPropertyDescriptor(globalThis, 'navigator')!;
+  g['Notification'] = { permission: 'granted' }; g['window'] = globalThis; Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { serviceWorker: { controller: null, register: async () => daftar, ready: Promise.resolve(daftar) } } });
+  try {
+    const x = new Notis(() => { n++; }, () => undefined), k = b64(new Uint8Array(65)); await x.mula(true); await x.semak(k, 0); await x.semak(k, 0); assert.equal(n, 0);
+    gagal = false; await x.semak(k, 0); await x.semak(k, 0); assert.equal(n, 1); assert.equal(x.langganan?.endpoint, l.endpoint);
+  } finally { Object.defineProperty(globalThis, 'navigator', lama); delete g['Notification']; delete g['window']; }
 });
 test('simpanan: fail terkunci sekejap dicuba semula, dan rahsia tak hilang kalau gagal terus', () => {
   const dir = mkdtempSync(join(tmpdir(), 'pixelme-')), f = join(dir, 'a.json'), ralat = (code: string) => Object.assign(new Error(code), { code }); let n = 0;

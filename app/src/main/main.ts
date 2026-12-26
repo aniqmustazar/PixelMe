@@ -15,7 +15,7 @@ import { masa } from '../brain/text.ts';
 import { jepitAvatar, KUMPULAN, letak, zAvatar, type Geometri, type Susunan } from '../layout.ts';
 import { ChatDesktop } from './chat-desktop.ts';
 import { buangSemua } from './hook-files.ts';
-import { LukisWidget } from './widget-renderer.ts';
+import { LukisRajah, LukisWidget } from './widget-renderer.ts';
 import { mulaPelayan } from './server.ts';
 import { qr } from './qr.ts';
 import { Telefon } from './phone.ts';
@@ -67,7 +67,9 @@ async function mula(): Promise<void> {
     const f = resolve(akar, '.' + decodeURIComponent(new URL(q.url).pathname));
     return f.startsWith(akar + sep) ? net.fetch(pathToFileURL(f).href) : new Response(null, { status: 404 });
   });
-  session.defaultSession.webRequest.onHeadersReceived((d, cb) => cb({ responseHeaders: { ...d.responseHeaders, 'Content-Security-Policy': ["default-src 'self'"] } }));
+  // Mermaid menulis gaya di dalam rajah. Kod rajah tak dipercayai, jadi halaman itu tak boleh mengambil apa-apa selain skrip dan fonnya.
+  const CSP_RAJAH = "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; font-src 'self'";
+  session.defaultSession.webRequest.onHeadersReceived((d, cb) => cb({ responseHeaders: { ...d.responseHeaders, 'Content-Security-Policy': [d.url === 'pixelme://app/diagram.html' ? CSP_RAJAH : "default-src 'self'"] } }));
   session.defaultSession.setPermissionRequestHandler((_w, _p, cb) => cb(false));
   app.on('web-contents-created', (_e, w) => { w.setWindowOpenHandler(() => ({ action: 'deny' })); w.on('will-navigate', (e) => e.preventDefault()); });
   app.on('window-all-closed', () => { /* kekal menunggu di belakang */ });
@@ -76,7 +78,7 @@ async function mula(): Promise<void> {
     if (a.includes('--keluar')) return berhenti();
     if (!a.includes('--tunggu')) muncul('klik ikon');
   });
-  app.on('before-quit', () => { keluar = true; telefon.henti(); tunggu.lepaskan(); widget.tutup(); });
+  app.on('before-quit', () => { keluar = true; telefon.henti(); tunggu.lepaskan(); widget.tutup(); rajah.tutup(); });
   app.on('quit', () => { sensor?.kill(); try { rmSync(join(dirData, 'runtime.json')); } catch { /* dah tiada */ } });
   for (const e of ['display-metrics-changed', 'display-added', 'display-removed'] as const) screen.on(e as 'display-added', skrinBertukar);
   daftarIpc();
@@ -112,12 +114,12 @@ function terima(p: Peristiwa): void {
 
 // ---------- Telefon ----------
 let jaga: number | null = null, kataUjian = '';
-const widget = new LukisWidget(), diam = () => powerMonitor.getSystemIdleTime();
+const widget = new LukisWidget(), rajah = new LukisRajah(), diam = () => powerMonitor.getSystemIdleTime();
 /** `--abai-hadir` hanya dalam versi pembangunan: uji semasa user masih guna laptop. */
 const abaiHadir = !app.isPackaged && process.argv.includes('--abai-hadir');
 const tunggu = new Tunggu({ boleh: () => telefon.disambung && tetapan.notifikasi.jawabTelefon, hidup, diam, berubah: () => telefon.kemaskini(Date.now()), abaiHadir });
 const telefon: Telefon = new Telefon({
-  dir: dirData, otak, tunggu, mod: () => pemain.mod, notifikasi: () => tetapan.notifikasi, terima, lukis: (k, d) => widget.lukis(k, d), log,
+  dir: dirData, otak, tunggu, mod: () => pemain.mod, notifikasi: () => tetapan.notifikasi, terima, lukis: (k, d) => widget.lukis(k, d), rajah: (kod) => rajah.lukis(kod), log,
   sulit: { tutup: (s) => safeStorage.encryptString(s).toString('base64'), buka: (s) => safeStorage.decryptString(Buffer.from(s, 'base64')) },
   berubah: () => { if (panel?.jenis === 'telefon' && sediaPanel) hantarPanel({ jenis: 'telefon', telefon: panelTelefon() }); },
 });

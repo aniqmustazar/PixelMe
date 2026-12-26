@@ -26,6 +26,7 @@
     "electron": "45.8.2",
     "electron-builder": "26.18.0",
     "esbuild": "0.28.2",
+    "mermaid": "12.4.1",
     "qrcode-generator": "2.0.4",
     "tweetnacl": "1.0.3",
     "typescript": "7.1.2"
