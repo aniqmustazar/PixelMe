@@ -15,10 +15,11 @@ import { butiran, jenisKad, soalan, type Permintaan, type Tunggu } from './pendi
 
 const QR_SAH = 10 * 60_000, HAD_BALASAN = 10, PERLU: ReadonlySet<JenisKad> = new Set(['kebenaran', 'jawapan', 'plan']);
 interface Simpanan { alamat: string; rahsiaLaptop: string; rahsia: string | null; vapid: KunciVapid; langganan: Langganan | null; dilihat: number; /** Token lama di rumah belum dipadam. */ bersihkan: boolean }
+type Hasil = Pick<MesejRajah, 'png' | 'w' | 'h'>;
 export interface OpsyenTelefon {
   dir: string; sulit: { tutup(s: string): string; buka(s: string): string };
   otak: Otak; tunggu: Tunggu; mod: () => Mod; notifikasi: () => Notifikasi; terima: (p: Peristiwa) => void;
-  lukis: (k: SaizWidget, d: DataWidget) => Promise<Pick<MesejWidget, 'png' | 'putus' | 'kotak'>>; rajah: (kod: string) => Promise<Pick<MesejRajah, 'png' | 'w' | 'h'>>;
+  lukis: (k: SaizWidget, d: DataWidget) => Promise<Pick<MesejWidget, 'png' | 'putus' | 'kotak'>>; rajah: (kod: string) => Promise<Hasil>; gambar: (jalan: string, folder: string) => Promise<Hasil>;
   berubah: () => void; log: (s: string) => void; ambil?: typeof fetch;
 }
 export type PaparanTelefon = { cara: 'tiada' } | { cara: 'qr'; pautan: string } | { cara: 'disambung'; dilihat: number; adaNotis: boolean };
@@ -28,7 +29,7 @@ export class Telefon {
   private pasangan: { sementara: string; kekal: string; tamat: number } | null = null;
   private id = new Map<string, { id: string; masa: number }>(); private dihantar = new Set<string>(); private kunciAkhir = ''; private masaAkhir = 0;
   /** Jawapan AI bagi setiap sesi yang masih terbuka, lama ke baru. Dalam ingatan sahaja, tak pernah ditulis ke cakera. */
-  private balasan = new Map<string, { id: string; senarai: Balasan[] }>();
+  private balasan = new Map<string, { id: string; senarai: (Balasan & { folder: string })[] }>();
   private o: OpsyenTelefon; private fail: string;
   constructor(o: OpsyenTelefon) { this.o = o; this.fail = join(o.dir, 'telefon.json'); }
 
@@ -96,19 +97,24 @@ export class Telefon {
     if (!m) return;
     this.s!.dilihat = Date.now();
     if (m.t === 'hai') { if (m.langganan && langgananSah(m.langganan)) this.s!.langganan = m.langganan; this.simpan(); }
-    if (m.t === 'baca') { const x = [...this.balasan.values()].find((b) => b.id === m.id); return this.hantar({ v: 1, t: 'balasan', masa: Date.now(), id: m.id, senarai: x?.senarai ?? [] }); }
-    if (m.t === 'rajah') { const { id } = m; return void this.o.rajah(m.kod).catch(() => { this.o.log('telefon: rajah gagal'); return { png: '', w: 0, h: 0 }; }).then((g) => this.hantar({ v: 1, t: 'rajah', masa: Date.now(), id, ...g })); }
+    if (m.t === 'baca') { const x = [...this.balasan.values()].find((b) => b.id === m.id); return this.hantar({ v: 1, t: 'balasan', masa: Date.now(), id: m.id, senarai: (x?.senarai ?? []).map(({ masa, teks }) => ({ masa, teks })) }); }
+    if (m.t === 'rajah' || m.t === 'gambar') { const { id, t } = m; return void (m.t === 'rajah' ? this.o.rajah(m.kod) : this.gambar(m.sesi, m.jalan)).catch(() => { this.o.log(`telefon: ${t} gagal`); return { png: '', w: 0, h: 0 }; }).then((g) => this.hantar({ v: 1, t: 'rajah', masa: Date.now(), id, ...g })); }
     if (m.t === 'jawab') this.hantar(this.jawab(m)); else this.kunciAkhir = '';
     this.kemaskini(Date.now()); this.o.berubah();
   }
   private hantar(m: KeTelefon, r = this.s?.rahsia): void { if (r) this.jambatan?.hantar({ t: 'sulit', d: tutup(m, kunci(r, 'ke-telefon')) }); }
 
+  /** Hanya gambar yang disebut dalam jawapan sesi itu. Telefon tak boleh meminta fail lain dari laptop. */
+  private async gambar(sesi: string, jalan: string): Promise<Hasil> {
+    const b = [...this.balasan.values()].find((x) => x.id === sesi)?.senarai.findLast((x) => x.teks.includes(jalan)); if (!b) throw new Error('tak disebut'); return this.o.gambar(jalan, b.folder);
+  }
+
   // ---------- Sesi ----------
-  private simpananSesi(sesi: string): { id: string; senarai: Balasan[] } { let x = this.balasan.get(sesi); if (!x) this.balasan.set(sesi, x = { id: idBaru(), senarai: [] }); return x; }
+  private simpananSesi(sesi: string): { id: string; senarai: (Balasan & { folder: string })[] } { let x = this.balasan.get(sesi); if (!x) this.balasan.set(sesi, x = { id: idBaru(), senarai: [] }); return x; }
   /** Dipanggil untuk setiap hook jawapan, sebelum ia ditahan atau dilepaskan. */
   catat(p: Permintaan): void {
     const teks = p.peristiwa === 'Stop' && this.disambung ? jawapanPenuh(p.teks) : ''; if (!teks) return;
-    const { senarai } = this.simpananSesi(`${p.app}:${p.sesi}`); senarai.push({ masa: p.masa, teks }); if (senarai.length > HAD_BALASAN) senarai.shift();
+    const { senarai } = this.simpananSesi(`${p.app}:${p.sesi}`); senarai.push({ masa: p.masa, teks, folder: p.folder }); if (senarai.length > HAD_BALASAN) senarai.shift();
   }
   private sesi(kini: number): SesiTelefon[] {
     const terbuka = this.o.otak.terbuka().filter((s) => s.app === 'claude-code' || s.app === 'codex'), ada = new Set(terbuka.map((s) => s.sesi)); for (const p of this.o.tunggu.semua()) ada.add(`${p[1].app}:${p[1].sesi}`);

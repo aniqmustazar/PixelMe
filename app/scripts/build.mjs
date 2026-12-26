@@ -13,13 +13,13 @@ const biasa = { absWorkingDir: process.cwd(), bundle: true, target: 'chrome150',
 await Promise.all([
   build({ ...biasa, entryPoints: ['src/main/main.ts'], outfile: 'dist/main.cjs', platform: 'node', format: 'cjs', external: ['electron'] }),
   build({ ...biasa, entryPoints: ['src/preload.ts'], outfile: 'dist/preload.cjs', platform: 'node', format: 'cjs', external: ['electron'] }),
-  build({ ...biasa, entryPoints: ['avatar', 'bubble', 'panel', 'widget', ...(galeri ? ['gallery', 'iphone-mockups'] : [])].map((n) => `src/renderer/${n}.ts`), outdir: 'dist/ui', format: 'esm' }),
+  build({ ...biasa, entryPoints: ['avatar', 'bubble', 'panel', 'widget', 'picture', ...(galeri ? ['gallery', 'iphone-mockups'] : [])].map((n) => `src/renderer/${n}.ts`), outdir: 'dist/ui', format: 'esm' }),
   build({ ...biasa, minify: true, entryPoints: ['src/renderer/diagram.ts'], outdir: 'dist/ui', format: 'esm' }), // Mermaid: dalam app laptop sahaja, tak pernah ke telefon
   build({ ...biasa, entryPoints: ['src/pwa/app.ts'], outdir: awam, format: 'esm', target: 'safari18' }),
   build({ ...biasa, entryPoints: ['src/scriptable/pixelme.ts'], outfile: `${awam}/pixelme.txt`, format: 'esm', target: 'safari17' }),
   build({ ...biasa, minify: false, entryPoints: ['content', 'background', 'popup'].map((n) => `src/extension/${n}.ts`), outdir: '../extension', format: 'iife', target: 'chrome116' }),
 ]);
-for (const n of ['avatar.html', 'bubble.html', 'panel.html', 'widget.html', 'diagram.html', 'style.css', ...(galeri ? ['gallery.html', 'iphone-mockups.html'] : [])]) copyFileSync(`src/renderer/${n}`, `dist/ui/${n}`);
+for (const n of ['avatar.html', 'bubble.html', 'panel.html', 'widget.html', 'diagram.html', 'picture.html', 'style.css', ...(galeri ? ['gallery.html', 'iphone-mockups.html'] : [])]) copyFileSync(`src/renderer/${n}`, `dist/ui/${n}`);
 for (const d of ['dist/ui', awam]) {
   for (const b of [500, 600, 700]) copyFileSync(`node_modules/@fontsource/poppins/files/poppins-latin-${b}-normal.woff2`, `${d}/poppins-latin-${b}-normal.woff2`);
   copyFileSync('src/phone/phone.css', `${d}/phone.css`); copyFileSync('node_modules/@fontsource/poppins/LICENSE', `${d}/Poppins-LICENSE.txt`);

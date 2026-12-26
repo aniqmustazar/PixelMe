@@ -8,7 +8,7 @@ import { idBaru } from '../phone/crypto.ts';
 type Json = Record<string, unknown>;
 export interface Permintaan {
   app: 'claude-code' | 'codex'; permukaan: Permukaan; sesi: string; projek: string; peristiwa: 'PermissionRequest' | 'PreToolUse' | 'Stop';
-  alat: string; kunci: string; input: Json; teks: string; masa: number; pid: number;
+  alat: string; kunci: string; input: Json; teks: string; masa: number; pid: number; /** Folder kerja semasa Stop. */ folder: string;
 }
 /** 200: cetak ke stdout, exit 0. 202: cetak ke stderr, exit 2 (asyncRewake). 204: exit 0 tanpa output. */
 export interface Keluaran { kod: 200 | 202 | 204; badan: string }
@@ -25,7 +25,7 @@ export function semakPermintaan(j: unknown, kini: number): Permintaan | null {
   if ((app !== 'claude-code' && app !== 'codex') || (peristiwa !== 'PermissionRequest' && peristiwa !== 'PreToolUse' && peristiwa !== 'Stop')) return null;
   return {
     app, peristiwa, permukaan: PERMUKAAN.find((p) => p === permukaan) ?? 'terminal', sesi: teks(j['sesi'], 200), projek: teks(j['projek'], 100), alat: teks(j['alat'], 200), kunci: teks(j['kunci'], 200),
-    input: j['input'], teks: teks(j['teks'], 4000), masa: Number.isFinite(masa) ? Math.min(masa as number, kini) : kini, pid: Number.isInteger(pid) ? pid as number : 0,
+    input: j['input'], teks: teks(j['teks'], 4000), masa: Number.isFinite(masa) ? Math.min(masa as number, kini) : kini, pid: Number.isInteger(pid) ? pid as number : 0, folder: teks(j['folder'], 1000),
   };
 }
 

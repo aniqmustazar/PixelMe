@@ -34,6 +34,8 @@ body { position: relative; background: #E6EBF6; -webkit-user-select: none; -webk
 .jawapan pre { font: 500 12.5px/18px ui-monospace, Menlo, Consolas, monospace; background: #EDF0F7; margin-bottom: 0; padding: 8px 10px; overflow-x: auto; white-space: pre; tab-size: 2; -webkit-user-select: text; user-select: text; }
 .j-rajah { overflow-x: auto; }
 .j-rajah img { display: block; }
+.j-gambar { margin: 8px 0 4px; }
+.j-gambar img { outline: 1px solid #DFE3EE; outline-offset: -1px; }
 .j-nota { margin-bottom: 4px; font: 500 12px/17px Poppins; color: #5B647C; }
 .jawapan hr { height: 1px; border: 0; background: #B4BCCD; }
 .jawapan blockquote { margin-inline: 0; padding-left: 10px; border-left: 3px solid #86A0DC; }

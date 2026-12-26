@@ -20,6 +20,7 @@ test('blok: tajuk, senarai bersarang, kotak semak, petikan, garis dan kod', () =
 test('dalam baris: nama fail dengan _ kekal, pautan jadi nama, dan HTML hanya tulisan', () => {
   assert.deepEqual(baris('Laporan_Contoh_Akhir 2 * 3 * 4 **tebal _dua_** `**kod**`'), ['Laporan_Contoh_Akhir 2 * 3 * 4 ', { g: 'tebal', isi: ['tebal ', { g: 'condong', isi: ['dua'] }] }, ' ', { g: 'kod', isi: ['**kod**'] }]);
   assert.equal(rata(baris('[Laporan_Contoh_Akhir.docx](Kumpulan/Kerja%204/x (1).docx), [laman](https://contoh.com/a?b=c) ![carta](a.png)')), 'Laporan_Contoh_Akhir.docx, laman (contoh.com) Gambar: carta');
+  assert.deepEqual(baris('[a](x/b.png "t") [w](https://x.com/b.png)'), [{ g: 'pautan', isi: ['a'], fail: 'x/b.png' }, ' ', { g: 'pautan', isi: ['w'] }, ' (x.com)']);
   assert.deepEqual(baris('<img src=x onerror=alert(1)>'), ['<img src=x onerror=alert(1)>']);
 });
 test('tiada perkataan yang hilang, dan teks pelik tak menggantung', () => {

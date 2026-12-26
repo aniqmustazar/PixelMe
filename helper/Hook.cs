@@ -36,6 +36,7 @@ static class Hook {
     string e = S(o, "hook_event_name"), alat = S(o, "tool_name"); if (e != "PermissionRequest" && e != "Stop" && e != "PreToolUse") return 0;
     var masuk = D(o, "tool_input"); var p = new Dictionary<string, object>(); Asas(p, o, sumber, mula);
     p["peristiwa"] = e; p["alat"] = alat; p["kunci"] = Kunci(alat, masuk); p["input"] = masuk ?? new Dictionary<string, object>(); p["teks"] = Potong(S(o, "last_assistant_message"), 4000);
+    if (e == "Stop") p["folder"] = Potong(S(o, "cwd"), 1000); // untuk mencari gambar yang disebut dalam jawapan
     byte[] isi; int kod = Minta("/tunggu", j.Serialize(p), Timeout.Infinite, out isi); if ((kod != 200 && kod != 202) || isi.Length == 0) return 0;
     using (var s = kod == 200 ? Console.OpenStandardOutput() : Console.OpenStandardError()) { s.Write(isi, 0, isi.Length); s.Flush(); }
     return kod == 200 ? 0 : 2;

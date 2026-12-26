@@ -3,6 +3,7 @@ import { BrowserWindow } from 'electron';
 import TEL from '../../data/phone.json';
 import type { KotakWidget, MesejRajah, MesejWidget, SaizWidget } from '../phone/messages.ts';
 import type { DataWidget } from '../phone/widget.ts';
+import { bacaGambar } from './pictures.ts';
 
 const REHAT = 60_000, HAD_MASA = 10_000;
 class Pelukis {
@@ -45,9 +46,14 @@ export class LukisWidget extends Pelukis {
 
 /** Rumah menolak mesej melebihi 1 MB, dan penyulitan menambah satu pertiga. */
 const HAD_PNG = 700_000, HAD_SISI = 4096;
+type Gambar = Pick<MesejRajah, 'png' | 'w' | 'h'>;
+export class LukisGambar extends Pelukis {
+  constructor() { super('picture.html'); }
+  async lukis(jalan: string, folder: string): Promise<Gambar> { const url = await bacaGambar(jalan, folder); return this.guna(() => this.js(`lukis(${JSON.stringify(url)},${HAD_PNG})`) as Promise<Gambar>); }
+}
 export class LukisRajah extends Pelukis {
   constructor() { super('diagram.html'); }
-  lukis(kod: string): Promise<Pick<MesejRajah, 'png' | 'w' | 'h'>> {
+  lukis(kod: string): Promise<Gambar> {
     return this.guna(async () => {
       await this.saiz(1200, 800, 2); const { w, h } = await this.js(`lukis(${JSON.stringify(kod)})`) as { w: number; h: number };
       for (let s = Math.min(3, HAD_SISI / Math.max(w, h)); s >= 0.5; s /= 1.5) { await this.saiz(w, h, s); const png = await this.gambar(w, h); if (png.length <= HAD_PNG) return { png, w, h }; }
