@@ -136,4 +136,6 @@ The files `content.js`, `background.js` and `popup.js` in `extension/` are gener
 
 ## License
 
-No license is granted. This is a personal project, and the avatars are personal artwork. All rights reserved.
+The code is released under the [MIT License](LICENSE).
+
+**The avatar artwork is not covered by the MIT License.** The characters are personal likenesses, and all rights to them are reserved. This includes the sprite sheets in `app/assets/`, the app and extension icons, and the images in `docs/images/`. You may use them to run PixelMe for yourself. Replace them with your own before you publish or share your own version.
