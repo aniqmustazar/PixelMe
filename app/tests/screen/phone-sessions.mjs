@@ -4,7 +4,7 @@ import { mulaTempatan } from '../../../worker/local.mjs';
 import { halaman, jeda, log, semak, tamat } from './base.mjs';
 import { pautanQr } from './phone-base.mjs';
 import { bersih, BUKTI, buka, butang, gambar, helper, iphone, minta, muat, nampak, peristiwa, R, sim, tak, taip, tekan, teks } from './phone-simulator.mjs';
-const kotak = () => iphone.js("(e=>e.hidden?'':e.textContent)(document.getElementById('arahan'))"), saiz = (width, height) => iphone.hantar('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 3, mobile: true });
+const kotak = () => iphone.js("(e=>e.hidden?'':e.innerText)(document.getElementById('arahan'))"), saiz = (width, height) => iphone.hantar('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 3, mobile: true });
 /** Papan kekunci iOS tiruan: bahagian yang nampak mengecil, dan iOS menolak halaman ke atas. */
 const papanKekunci = (h, y) => iphone.js(`(()=>{const v=visualViewport;for(const [n,x] of [['height',${h}],['offsetTop',${y}]]) if(x===null) delete v[n]; else Object.defineProperty(v,n,{get:()=>x,configurable:true}); v.dispatchEvent(new Event('resize')); return 1})()`);
 /** Kedudukan pada skrin yang nampak, selepas ditolak `y`. */

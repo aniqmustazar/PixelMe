@@ -30,10 +30,13 @@ export function ringkasan(s: string): string {
   return potong(tutupRahsia(/^.*?[.!?](?=\s|$)/.exec(baris)?.[0] ?? baris), 90);
 }
 
-/** Jawapan akhir AI untuk dibaca di telefon: tanda markdown dibuang di luar blok kod. Helper memotong pada 4000 aksara. */
+/** Tanda markdown dibuang di luar blok kod. */
+const tanpaTanda = (s: string): string => s.split(/^[ \t]*```.*\n?/m).map((x, i) => (i % 2 ? x : x.replace(/^#{1,6}\s+/gm, '').replace(/^(\s*)[-*]\s+/gm, '$1• ').replace(/\*\*|`/g, ''))).join('');
+/** Jawapan akhir AI untuk dibaca di telefon, dengan format asalnya. Helper memotong pada 4000 aksara. */
 export function jawapanPenuh(s: string): string {
-  const kemas = s.split(/^[ \t]*```.*\n?/m).map((x, i) => (i % 2 ? x : x.replace(/^#{1,6}\s+/gm, '').replace(/^(\s*)[-*]\s+/gm, '$1• ').replace(/\*\*|`/g, ''))).join('');
-  return tutupRahsia(kemas).replace(/\n{3,}/g, '\n\n').trim() + (s.length >= 3999 ? '\n\n… Selebihnya di laptop.' : '');
+  // Tanda seperti **password:** boleh menyorokkan rahsia daripada tutupRahsia. Kalau hasilnya tak sama dengan teks tanpa tanda, hantar yang tanpa tanda.
+  const asal = tutupRahsia(s), biasa = tutupRahsia(tanpaTanda(s)), pilih = tanpaTanda(asal) === biasa ? asal : biasa, terbuka = (pilih.match(/^[ \t]*```/gm)?.length ?? 0) % 2;
+  return pilih.replace(/\n{3,}/g, '\n\n').trim() + (s.length >= 3999 ? `${terbuka ? '\n```' : ''}\n\n… Selebihnya di laptop.` : '');
 }
 
 /** Nama alat yang dikenali pada Claude Code dan Codex. */

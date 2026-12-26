@@ -8,6 +8,7 @@ import { ukur, type Blok, type Helaian, type Kad } from '../phone/draw.ts';
 import type { KadTelefon, KeTelefon, MesejBalasan, MesejJawab, MesejKeadaan, SesiTelefon } from '../phone/messages.ts';
 import { DUDUK, ikonKad, jam, lalu, skrinApp } from '../phone/screens.ts';
 import { rahsiaSah } from '../phone/crypto.ts';
+import { jawapan as binaJawapan } from './markdown.ts';
 import { Notis } from './notifications.ts';
 import { Sambungan } from './connection.ts';
 
@@ -93,7 +94,14 @@ function hantarSoalan(): void {
 }
 
 // ---------- Kad ----------
-interface Paparan { kad: Kad; tekan: Record<string, () => void>; tertekan?: number[]; medan?: string; arahan?: string }
+interface Paparan { kad: Kad; tekan: Record<string, () => void>; tertekan?: number[]; medan?: string; arahan?: string; /** Jawapan AI yang dah disusun. Tiada: `arahan` dipapar tepat seperti asalnya. */ nod?: HTMLElement }
+const kotakUkur = document.createElement('div'); kotakUkur.className = 'ukur'; document.body.append(kotakUkur);
+const siapSusun = new Map<string, { nod: HTMLElement; h: number }>();
+/** Jawapan AI pada lebar kotak semasa. Diingat, sebab `lukis` dipanggil pada setiap bingkai. `h` dalam u. */
+function susunJawapan(teks: string, lebar: number): { nod: HTMLElement; h: number } {
+  const k = p.Z / p.sf, w = (lebar - 42) * k, kunci = `${w}|${teks}`; let x = siapSusun.get(kunci); if (x) return x;
+  const { nod, tinggi } = binaJawapan(teks, w, kotakUkur); x = { nod, h: Math.ceil(tinggi / k - 0.01) }; if (siapSusun.size > 20) siapSusun.clear(); siapSusun.set(kunci, x); return x;
+}
 function kadApp(k: KadTelefon, lebar: number): Paparan {
   const app = NAMA_APP[k.app], tempoh = lalu(Date.now() + bezaMasa - k.sejak), mati = !!hantaran?.kunci || !s.ada, blok: Blok[] = [], tekan: Paparan['tekan'] = {}, teks = !!drafKini().trim();
   const kad: Kad = { ikon: ikonKad(k.jenis), tajuk: k.tajuk, isi: k.isi, sumber: '', blok }, hasil: Paparan = { kad, tekan }, jawab = k.boleh === 'jawab';
@@ -120,7 +128,7 @@ function kadApp(k: KadTelefon, lebar: number): Paparan {
     } else kad.sumber = [k.projek, k.tempat, tempoh].filter(Boolean).join(' · ');
   } else {
     kad.sumber = [app, k.projek, k.jenis === 'siap' ? (k.tempoh === null ? '' : masa(k.tempoh)) : k.jenis === 'ralat' ? tempoh : masa(Date.now() + bezaMasa - k.sejak)].filter(Boolean).join(' · ');
-    if (k.jawapan) { kad.isi = ''; blok.push({ jenis: 'arahan', teks: k.jawapan, tinggi: Math.min(KOTAK, ukur(p, k.jawapan, 'f-isi semua', lebar - 42).h) }); hasil.arahan = k.jawapan; }
+    if (k.jawapan) { const j = susunJawapan(k.jawapan, lebar); kad.isi = ''; blok.push({ jenis: 'arahan', teks: k.jawapan, tinggi: Math.min(KOTAK, j.h) }); hasil.arahan = k.jawapan; hasil.nod = j.nod; }
     if (k.jenis === 'siap' && jawab) {
       blok.push({ jenis: 'seksyen', teks: 'Nak betulkan atau tambah apa-apa?' }, { jenis: 'medan', baris: 2, teks: '' }, { jenis: 'butang', teks: `Hantar ke ${app}`, ikon: 'hantar', padam: mati });
       hasil.medan = 'Tulis di sini'; tekan['butang'] = hantarTeks;
@@ -169,13 +177,13 @@ function kadPanel(lebar: number): Paparan {
       ...(semua.length > HAD_SESI ? [{ jenis: 'seksyen', teks: `dan ${semua.length - HAD_SESI} sesi lama lagi` } as const] : [])] },
     tekan: { kepala: () => bukaPanel(null), ...Object.fromEntries(semua.slice(0, HAD_SESI).map((q, i) => [`pilihan${i}`, () => bukaPanel('baca', q)])) },
   };
-  const b = balasan?.id === x.id ? balasan.senarai : null, i = b ? Math.max(0, b.findIndex((q) => q.masa === panel!.masa)) : 0, y = b?.[i];
+  const b = balasan?.id === x.id ? balasan.senarai : null, i = b ? Math.max(0, b.findIndex((q) => q.masa === panel!.masa)) : 0, y = b?.[i], j = y && susunJawapan(y.teks, lebar);
   const tekan: Paparan['tekan'] = { kepala: () => bukaPanel('sesi') }, blok: Blok[] = [], pergi = (n: number) => () => { panel!.masa = b![n]!.masa; lukis(); };
-  if (y) blok.push({ jenis: 'arahan', teks: y.teks, tinggi: ukur(p, y.teks, 'f-isi semua', lebar - 42).h });
+  if (y) blok.push({ jenis: 'arahan', teks: y.teks, tinggi: j!.h });
   if (b && b.length > 1) { blok.push({ jenis: 'pilih2', kiri: [null, 'Lebih lama'], kanan: [null, 'Lebih baru'], ...(i === 0 ? { padam: 'kiri' as const } : i === b.length - 1 ? { padam: 'kanan' as const } : {}) }); tekan['kiri'] = pergi(i - 1); tekan['kanan'] = pergi(i + 1); }
   const tunggu = hantaran?.kunci ? undefined : keadaan?.kad.find((k) => k.sesi === x.id && k.boleh === 'jawab');
   if (tunggu) { blok.push({ jenis: 'butang', teks: tunggu.jenis === 'siap' ? `Balas ${NAMA_APP[x.app]}` : 'Buka permintaan AI' }); tekan['butang'] = () => bukaKad(tunggu); }
-  return { kad: { ikon: 'senarai', tajuk: namaSesi(x, 24), isi: y ? '' : !b ? (s.ada ? 'Memuatkan…' : 'Laptop terputus.') : 'Belum ada jawapan. Jawapan disimpan di sini setiap kali AI siap.', sumber: y ? `Jawapan ${i + 1} daripada ${b!.length} · ${jam(y.masa)}` : '', blok }, tekan, ...(y ? { arahan: y.teks } : {}) };
+  return { kad: { ikon: 'senarai', tajuk: namaSesi(x, 24), isi: y ? '' : !b ? (s.ada ? 'Memuatkan…' : 'Laptop terputus.') : 'Belum ada jawapan. Jawapan disimpan di sini setiap kali AI siap.', sumber: y ? `Jawapan ${i + 1} daripada ${b!.length} · ${jam(y.masa)}` : '', blok }, tekan, ...(y ? { arahan: y.teks, nod: j!.nod } : {}) };
 }
 
 // ---------- Lukis ----------
@@ -237,8 +245,8 @@ function lukis(): void {
   medan.hidden = !adaMedan; kotakArahan.hidden = !adaArahan;
   if (adaMedan) { medan.placeholder = x!.medan ?? ''; medan.setAttribute('aria-label', x!.medan ?? ''); medan.disabled = !!hantaran?.kunci; const v = drafKini(); if (medan.value !== v) medan.value = v; }
   letakMedan();
-  arahanKad = adaArahan && guna; const kunciKotak = `${guna ? kini!.id : 'panel'}|${x?.arahan ?? ''}`;
-  if (adaArahan && terbukaAkhir !== kunciKotak) { terbukaAkhir = kunciKotak; kotakArahan.className = guna && kini!.jenis !== 'siap' ? 'f-arahan' : 'f-isi'; kotakArahan.textContent = x!.arahan!; kotakArahan.scrollTop = 0; }
+  arahanKad = adaArahan && guna; const kunciKotak = `${guna ? kini!.id : 'panel'}|${x?.nod?.style.width ?? ''}|${x?.arahan ?? ''}`;
+  if (adaArahan && terbukaAkhir !== kunciKotak) { terbukaAkhir = kunciKotak; kotakArahan.className = x!.nod ? 'f-isi' : 'f-arahan'; kotakArahan.replaceChildren(x!.nod ?? x!.arahan!); kotakArahan.scrollTop = 0; }
   if (!adaArahan) terbukaAkhir = '';
   semakHabis();
 }

@@ -87,8 +87,8 @@ test('notifikasi: internet putus, dihantar bila ada semula selagi kad itu masih 
 test('jawapan AI: dibaca penuh di telefon, kekal selepas hook dilepaskan, hilang bila sesi bergerak', async () => {
   const s = sedia(), { tel } = s.pasang(), teks = 'Dah siap. Guna kata laluan=rahsia123 itu.\n\n- satu\n- dua'; s.e('prompt'); await jeda(3);
   s.tahan({ peristiwa: 'Stop', alat: '', kunci: '', input: {}, teks }); s.e('siap', { teks }); const kad = () => s.keadaan(tel).kad[0]!;
-  assert.deepEqual([kad().jenis, kad().boleh, kad().isi], ['siap', 'jawab', 'Dah siap.']); assert.match(kad().jawapan, /^Dah siap\. [^]*•••[^]*\n• satu\n• dua$/); assert.ok(!kad().jawapan.includes('rahsia123'));
-  s.tunggu.lepaskan(); s.t.kemaskini(Date.now()); assert.deepEqual([kad().boleh, kad().jawapan.endsWith('• dua')], ['tiada', true]);
+  assert.deepEqual([kad().jenis, kad().boleh, kad().isi], ['siap', 'jawab', 'Dah siap.']); assert.match(kad().jawapan, /^Dah siap\. [^]*•••[^]*\n- satu\n- dua$/); assert.ok(!kad().jawapan.includes('rahsia123'));
+  s.tunggu.lepaskan(); s.t.kemaskini(Date.now()); assert.deepEqual([kad().boleh, kad().jawapan.endsWith('- dua')], ['tiada', true]);
   await jeda(3); s.e('prompt'); assert.deepEqual([kad().jenis, kad().jawapan], ['fikir', '']); await jeda(3); s.e('siap', { teks: 'Lain.' }); assert.deepEqual([kad().isi, kad().jawapan], ['Lain.', ''], 'jawapan lama tak muncul semula');
   await jeda(3); s.e('prompt'); s.tahan({ peristiwa: 'Stop', alat: '', kunci: '', input: {}, teks: 'a'.repeat(4000) }); s.e('siap', { teks: 'a' }); assert.ok(kad().jawapan.endsWith('Selebihnya di laptop.'), 'teks yang dipotong diberitahu');
 });

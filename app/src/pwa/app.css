@@ -10,10 +10,38 @@ body { position: relative; background: #E6EBF6; -webkit-user-select: none; -webk
 #medan { font: 500 16px/22px Poppins; padding: 12px; resize: none; appearance: none; -webkit-user-select: text; user-select: text; }
 #medan::placeholder { color: #5B647C; opacity: 1; }
 #medan:disabled { color: #8B94AA; -webkit-text-fill-color: #8B94AA; }
-#arahan { overflow: auto; overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; }
+/* Bar tatal duduk dalam ruang kosong di kanan kotak, bukan di atas tulisan. */
+#arahan { box-sizing: content-box; padding-right: 8px; overflow: auto; overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; }
 #medan[hidden], #arahan[hidden], #kabur[hidden] { display: none; }
 /* Semasa menaip: kotak tulisan timbul di atas papan kekunci, dan yang lain kabur di belakang. */
 #kabur { position: fixed; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; outline: 0; background: rgba(39, 42, 60, .28); }
 .timbul #papan, .timbul #arahan { filter: blur(6px); }
 .timbul #medan { position: fixed; background: #FFFFFF; padding: 14px; box-shadow: 0 -2px #4D4452, 0 2px #4D4452, -2px 0 #4D4452, 2px 0 #4D4452, inset 2px 2px #DFE3EE; }
 #status { position: fixed; top: 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+/* Jawapan AI: markdown.ts. */
+.jawapan { white-space: normal; overflow-wrap: anywhere; }
+.jawapan > * { margin: 9px 0 0; }
+.j-teks, .j-item { white-space: pre-wrap; tab-size: 2; }
+.jawapan > .j-tajuk { margin-top: 15px; font: 700 17px/23px Poppins; }
+.jawapan > .j-tajuk.kecil { font: 700 15px/21px Poppins; }
+.jawapan > .j-item { margin-top: 4px; }
+.j-item { padding-left: 18px; text-indent: -18px; }
+.j-tanda { display: inline-block; min-width: 18px; text-indent: 0; color: #4460A4; font-weight: 600; }
+.jawapan strong { font-weight: 700; }
+.jawapan u { color: #4460A4; text-decoration: none; font-weight: 600; }
+.jawapan code { font: 600 13px/19px ui-monospace, Menlo, Consolas, monospace; background: #EDF0F7; padding: 1px 4px; border-radius: 3px; }
+/* Kod dan rajah teks mesti kekal sejajar, jadi baris panjang ditatal ke tepi dan bukan dipatahkan. */
+.jawapan pre { font: 500 12.5px/18px ui-monospace, Menlo, Consolas, monospace; background: #EDF0F7; margin-bottom: 0; padding: 8px 10px; overflow-x: auto; white-space: pre; tab-size: 2; -webkit-user-select: text; user-select: text; }
+.jawapan hr { height: 1px; border: 0; background: #B4BCCD; }
+.jawapan blockquote { margin-inline: 0; padding-left: 10px; border-left: 3px solid #86A0DC; }
+.jawapan table { width: 100%; border-collapse: collapse; font: 500 14px/20px Poppins; overflow-wrap: normal; white-space: pre-wrap; }
+.jawapan th { font-weight: 700; text-align: left; border-bottom: 2px solid #4D4452; }
+.jawapan td { border-bottom: 1px solid #DFE3EE; }
+.jawapan th, .jawapan td { padding: 5px 10px 5px 0; vertical-align: top; }
+.jawapan th:last-child, .jawapan td:last-child { padding-right: 0; }
+.jawapan .kanan { text-align: right; font-variant-numeric: tabular-nums; }
+.j-kad { margin-top: 8px; padding: 8px 10px; background: #F6F8FD; border: 1px solid #DFE3EE; white-space: pre-wrap; }
+.j-kad:first-child { margin-top: 0; }
+.j-nama { font-weight: 700; }
+.j-label { color: #5B647C; font-weight: 500; }
+.jawapan > :first-child, .jawapan blockquote > :first-child { margin-top: 0 !important; }
