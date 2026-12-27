@@ -26,7 +26,7 @@ test('helper ada', () => assert.ok(existsSync(exe), 'jalankan npm run build:help
 test('pemetaan semua peristiwa Claude Code', async () => {
   const alat = { tool_name: 'Bash', tool_input: { command: 'npm install', description: 'x' }, tool_use_id: 'u' };
   const kes: [object, Partial<Peristiwa> | null][] = [
-    [{ hook_event_name: 'SessionStart', source: 'startup' }, { jenis: 'buka', sambung: undefined, tab: undefined }], [{ hook_event_name: 'SessionStart', source: 'resume', session_title: 'T' }, { jenis: 'buka', tajuk: 'T', sambung: true }],
+    [{ hook_event_name: 'SessionStart', source: 'startup' }, { jenis: 'buka', sambung: undefined }], [{ hook_event_name: 'SessionStart', source: 'resume', session_title: 'T' }, { jenis: 'buka', tajuk: 'T', sambung: true }],
     [{ hook_event_name: 'SessionStart', source: 'compact' }, null],
     [{ hook_event_name: 'UserPromptSubmit', prompt: 'Baiki  borang\nlog masuk 😀 dan semua ujian yang gagal' }, { jenis: 'prompt', projek: 'projek-web', app: 'claude-code', sesi: 'abc' }],
     [{ hook_event_name: 'PreToolUse', ...alat }, { jenis: 'alat' }], [{ hook_event_name: 'PostToolUse', ...alat, tool_response: 'x' }, { jenis: 'alat_siap' }], [{ hook_event_name: 'PostToolUseFailure', ...alat, error: 'e' }, { jenis: 'alat_siap' }],

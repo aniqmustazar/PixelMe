@@ -20,7 +20,7 @@ PixelMe speaks **Malay and English (UK)**, and one switch changes both the lapto
 - **Appears by itself** when a supported AI app opens.
 - **Two languages.** Malay or English (UK), with a BM / EN switch on the laptop and on the phone.
 - **iPhone companion (optional).** Notifications, a web app and a [Scriptable](https://scriptable.app) widget. You can approve, reject or reply from the phone.
-- **Readable answers on the phone.** A finished answer opens in a full reading view, with a button to reply. Tables, headings, lists and code are laid out for a small screen. Mermaid diagrams and image files linked in an answer are shown as pictures.
+- **Readable answers on the phone.** A finished answer opens in a full reading view, with a button to reply. Tables, headings, lists and code are laid out for a small screen. Mermaid diagrams and image files linked in an answer are shown as pictures. Web links open in a browser on top of PixelMe, with the real site name shown next to each link.
 - **Never answers for you.** PixelMe only passes on a reply that you pressed or typed yourself, for that one request.
 
 | Desktop task list | iPhone approval |

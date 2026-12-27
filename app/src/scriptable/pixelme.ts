@@ -15,7 +15,8 @@ declare const FileManager: { local(): { cacheDirectory(): string; libraryDirecto
 declare const Data: { fromBase64String(s: string): unknown }; declare const Image: { fromData(d: unknown): unknown }; declare const UUID: { string(): string };
 declare const Request: new (u: string) => { method: string; headers: Record<string, string>; body: string; timeoutInterval: number; loadString(): Promise<string>; response: { statusCode: number } };
 declare const Alert: new () => { title: string; message: string; addAction(s: string): void; addCancelAction(s: string): void; presentAlert(): Promise<number> };
-declare const WebView: new () => { loadURL(u: string): Promise<void>; present(penuh: boolean): Promise<void> };
+declare const WebView: new () => { loadURL(u: string): Promise<void>; present(penuh: boolean): Promise<void>; shouldAllowRequest: (q: { url: string }) => boolean };
+declare const Safari: { openInApp(u: string, penuh: boolean): Promise<void> };
 declare const ListWidget: new () => Widget; declare const Color: new (h: string, a: number) => unknown; declare const Size: new (w: number, h: number) => unknown;
 declare const Rect: new (x: number, y: number, w: number, h: number) => unknown; declare const DrawContext: new () => { size: unknown; opaque: boolean; respectScreenScale: boolean; setFillColor(c: unknown): void; fillRect(r: unknown): void; getImage(): unknown };
 
@@ -37,7 +38,10 @@ else if (config.runsInApp) {
   if (baru && baru.kod !== s?.kod && (!s || await beritahu('Tukar sambungan PixelMe?', 'Widget akan guna sambungan yang baru.', 'Tukar', 'Batal'))) {
     s = baru; Keychain.set(NAMA, JSON.stringify(baru)); await beritahu('PixelMe disambung', 'Sekarang tambah widget Scriptable di Home Screen, dan pilih skrip ini.');
   } else if (!s) await beritahu('Belum disambung', 'Buka app PixelMe di Home Screen, dan tekan Sambung.');
-  else if (!q['kod']) { const w = new WebView(); await w.loadURL(`${s.rumah}/#w${s.kod}`); await w.present(true); }
+  else if (!q['kod']) { const w = new WebView(), { rumah } = s;
+    // Laman lain dibuka di atas PixelMe, dan bukan menggantikannya.
+    w.shouldAllowRequest = ({ url }) => { if (!/^https?:/.test(url) || url.startsWith(`${rumah}/`)) return true; void Safari.openInApp(url, false); return false; };
+    await w.loadURL(`${s.rumah}/#w${s.kod}`); await w.present(true); }
 }
 if (!aksi && (!config.runsInApp || !s)) Script.setWidget(await widget(SAIZ[config.widgetFamily ?? ''] ?? 'sederhana'));
 Script.complete();

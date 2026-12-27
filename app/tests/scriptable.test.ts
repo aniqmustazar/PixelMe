@@ -25,5 +25,6 @@ test('butang segar: gelang bertukar setiap tekan, satu permintaan sahaja, dan ke
     w = await W('medium', b.id); assert.equal(nilai(w), 0);
     ada = false; w = await W('medium', b.id); assert.equal(nilai(w), 100); assert.equal(butangWidget(w.widget)[0].id, b.id);
     w = await W('medium', 'allow:'); assert.equal(w.aksi.minta.length, 0);
+    const a = await jalankan(skrip, { ...o, family: null }); assert.equal(a.boleh({ url: a.laman }), true); assert.equal(a.boleh({ url: 'https://rumah.uji.jahat.com/' }), false, 'laman lain tak menggantikan PixelMe'); assert.equal(a.safari, 'https://rumah.uji.jahat.com/');
   } finally { rumah.close(); rmSync(cache, { recursive: true, force: true }); }
 });

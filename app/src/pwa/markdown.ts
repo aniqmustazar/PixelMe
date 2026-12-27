@@ -1,18 +1,29 @@
 // Jawapan AI dalam bentuk yang senang dibaca: jadual, tajuk, senarai, pautan dan kod. Apa yang tak dikenali kekal sebagai teks, jadi isinya tak hilang.
-// Hanya elemen dan teks yang dibina di sini. HTML daripada AI dipapar sebagai tulisan, dan pautan tak boleh ditekan.
+// Hanya elemen dan teks yang dibina di sini. HTML daripada AI dipapar sebagai tulisan, dan hanya pautan web boleh ditekan. Nama laman sebenar sentiasa nampak, sebab label ditulis oleh AI.
 import { gambarLokal } from '../phone/messages.ts';
 import { T } from '../language.ts';
-/** `fail`: pautan ke fail gambar pada laptop. */
-export type Isi = (string | { g: 'tebal' | 'condong' | 'potong' | 'kod' | 'pautan'; isi: Isi; fail?: string })[];
+/** `fail`: pautan ke fail gambar pada laptop. `url`: laman web. */
+export type Isi = (string | { g: 'tebal' | 'condong' | 'potong' | 'kod' | 'pautan'; isi: Isi; fail?: string; url?: string })[];
 export interface Jadual { j: 'jadual'; kepala: Isi[]; baris: Isi[][]; kanan: boolean[] }
 export type Blok = { j: 'teks'; isi: Isi } | { j: 'tajuk'; aras: number; isi: Isi } | { j: 'item'; aras: number; tanda: string; isi: Isi } | { j: 'petikan'; isi: Blok[] } | { j: 'kod'; bahasa: string; teks: string } | { j: 'garis' } | Jadual;
 
 const DALAM = 5; // had sarang, supaya teks yang pelik tak membina pokok yang sangat dalam
-const POLA = /(?<!`)(?<pagar>`+)(?!`)(?<kod>[\s\S]+?)(?<!`)\k<pagar>(?!`)|(?<gambar>!?)\[(?<label>(?:[^[\]]|\[[^[\]]*\])*)\]\((?<url>[^()\n]*(?:\([^()\n]*\)[^()\n]*)*)\)|\*\*(?=\S)(?<tebal>[\s\S]*?\S)\*\*(?!\*)|(?<!\w)__(?=\S)(?<tebal2>[\s\S]*?\S)__(?!\w)|~~(?=\S)(?<potong>[\s\S]*?\S)~~|(?<![\w*])\*(?=[^\s*])(?<condong>[^*\n]*[^\s*])\*(?![\w*])|(?<!\w)_(?=[^\s_])(?<condong2>[^_\n]*[^\s_])_(?!\w)|\\(?<lari>[*_`|[\]#~<>])|(?<baris><br\s*\/?>)/g;
+const POLA = /(?<!`)(?<pagar>`+)(?!`)(?<kod>[\s\S]+?)(?<!`)\k<pagar>(?!`)|(?<gambar>!?)\[(?<label>(?:[^[\]]|\[[^[\]]*\])*)\]\((?<url>[^()\n]*(?:\([^()\n]*\)[^()\n]*)*)\)|\*\*(?=\S)(?<tebal>[\s\S]*?\S)\*\*(?!\*)|(?<!\w)__(?=\S)(?<tebal2>[\s\S]*?\S)__(?!\w)|~~(?=\S)(?<potong>[\s\S]*?\S)~~|(?<![\w*])\*(?=[^\s*])(?<condong>[^*\n]*[^\s*])\*(?![\w*])|(?<!\w)_(?=[^\s_])(?<condong2>[^_\n]*[^\s_])_(?!\w)|\\(?<lari>[*_`|[\]#~<>])|(?<baris><br\s*\/?>)|<(?<sudut>https?:\/\/[^\s<>]+)>|(?<telus>https?:\/\/[^\s<>`\"']+)/gi;
 
+/** Null kalau bukan laman web, atau kalau ada nama pengguna yang boleh menyamar sebagai laman lain. */
+function laman(u: string): URL | null { try { const x = new URL(u); return /^https?:$/.test(x.protocol) && !x.username && !x.password ? x : null; } catch { return null; } }
+/** Nama laman sebenar di belakang tulisan yang tak bermula dengannya, supaya pautan tak boleh menyamar. */
+const sebenar = (tulisan: string, w: URL): Isi => (tulisan.toLowerCase().replace(/^https?:\/\//, '').split(/[/?#\s]/)[0] === w.host ? [] : [` (${w.host})`]);
+/** Pautan tak boleh duduk di dalam pautan lain. */
+const tanpaPautan = (x: Isi): Isi => x.flatMap((q): Isi => (typeof q === 'string' ? [q] : q.g === 'pautan' ? tanpaPautan(q.isi) : [{ ...q, isi: tanpaPautan(q.isi) }]));
 function pautan(gambar: boolean, label: string, url: string, n: number): Isi {
-  const u = url.trim().replace(/\s+"[^"]*"$/, '').replace(/^<|>$/g, ''), nama = label.trim() || u.split(/[\\/]/).at(-1)!, hos = /^https?:\/\/([^/?#]+)/i.exec(u)?.[1];
-  return [...(gambar ? [`${T('Gambar')}: `] : []), { g: 'pautan', isi: baris(nama, n + 1), ...(gambarLokal(u) ? { fail: u } : {}) }, ...(hos && !nama.includes(hos) ? [` (${hos})`] : [])];
+  const u = url.trim().replace(/\s+"[^"]*"$/, '').replace(/^<|>$/g, ''), nama = label.trim() || u.split(/[\\/]/).at(-1)!, w = laman(u);
+  return [...(gambar ? [`${T('Gambar')}: `] : []), { g: 'pautan', isi: tanpaPautan(baris(nama, n + 1)), ...(gambarLokal(u) ? { fail: u } : {}), ...(w ? { url: w.href } : {}) }, ...(w ? sebenar(nama, w) : [])];
+}
+/** Alamat yang ditulis terus. Tanda baca di hujung ialah sebahagian daripada ayat, kecuali kurungan yang dibuka dalam alamat itu. */
+function telus(s: string): Isi {
+  let u = s; while (/[.,;:!?*_~\]}…]$/.test(u) || (u.endsWith(')') && u.split(')').length > u.split('(').length)) u = u.slice(0, -1);
+  const w = laman(u); return w ? [{ g: 'pautan', isi: [u], url: w.href }, ...sebenar(u, w), ...(u === s ? [] : [s.slice(u.length)])] : [s];
 }
 export function baris(s: string, n = 0): Isi {
   const o: Isi = []; let i = 0; if (n > DALAM) return [s];
@@ -20,6 +31,7 @@ export function baris(s: string, n = 0): Isi {
     const g = m.groups!, tebal = g['tebal'] ?? g['tebal2'], condong = g['condong'] ?? g['condong2']; if (m.index > i) o.push(s.slice(i, m.index)); i = m.index + m[0].length;
     if (g['kod'] !== undefined) o.push({ g: 'kod', isi: [g['kod'].replace(/^ (.*\S.*) $/, '$1')] });
     else if (g['url'] !== undefined) o.push(...pautan(!!g['gambar'], g['label'] ?? '', g['url'], n));
+    else if (g['sudut'] ?? g['telus']) o.push(...telus((g['sudut'] ?? g['telus'])!));
     else if (tebal !== undefined) o.push({ g: 'tebal', isi: baris(tebal, n + 1) });
     else if (condong !== undefined) o.push({ g: 'condong', isi: baris(condong, n + 1) });
     else if (g['potong'] !== undefined) o.push({ g: 'potong', isi: baris(g['potong'], n + 1) });
@@ -61,7 +73,9 @@ export function hurai(teks: string, n = 0): Blok[] {
 // Jangan guna <span>: style.css meletak semua span secara mutlak, untuk tulisan di atas kanvas.
 function elemen(nama: string, kelas: string, ...anak: (Node | string)[]): HTMLElement { const e = document.createElement(nama); if (kelas) e.className = kelas; e.append(...anak); return e; }
 const TANDA = { tebal: 'strong', condong: 'em', potong: 's', kod: 'code', pautan: 'u' } as const;
-const isiElemen = (x: Isi): (Node | string)[] => x.map((q) => (typeof q === 'string' ? q : elemen(TANDA[q.g], '', ...isiElemen(q.isi))));
+/** Dari Home Screen, iOS membuka `_blank` dalam pelayar di atas PixelMe, dengan butang ke Safari. Pautan ke rumah sendiri kekal tulisan, sebab ia boleh menukar sambungan telefon ini. */
+function pautanElemen(url: string, isi: (Node | string)[]): HTMLElement { const e = elemen('a', '', ...isi) as HTMLAnchorElement; e.href = url; e.target = '_blank'; e.rel = 'noopener noreferrer'; return e; }
+const isiElemen = (x: Isi): (Node | string)[] => x.map((q) => (typeof q === 'string' ? q : q.url && new URL(q.url).origin !== location.origin ? pautanElemen(q.url, isiElemen(q.isi)) : elemen(TANDA[q.g], '', ...isiElemen(q.isi))));
 function jadual(t: Jadual): HTMLElement {
   const sel = (nama: string) => (x: Isi, j: number) => elemen(nama, t.kanan[j] ? 'kanan' : '', ...isiElemen(x));
   return elemen('table', '', elemen('thead', '', elemen('tr', '', ...t.kepala.map(sel('th')))), elemen('tbody', '', ...t.baris.map((r) => elemen('tr', '', ...r.map(sel('td'))))));
