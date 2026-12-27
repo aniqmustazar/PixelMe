@@ -33,7 +33,7 @@ function sedia() {
   const alat = (o: Partial<Permintaan> = {}): Permintaan => ({ app: 'codex', permukaan: 'terminal', sesi: 's1', projek: 'portfolio', peristiwa: 'PermissionRequest', alat: 'Bash', kunci: 'Bash:1', input: { command: 'npm install' }, teks: '', masa: Date.now(), pid: 0, folder: 'C:\\kerjaku', ...o });
   const tahan = (o: Partial<Permintaan> = {}) => { const k: Keluaran[] = []; t.catat(alat(o)); tunggu.tambah(alat(o), (x) => k.push(x)); return k; };
   const e = (jenis: Peristiwa['jenis'], o: Partial<Peristiwa> = {}) => terima({ v: 1, app: 'codex', permukaan: 'terminal', sesi: 's1', projek: 'portfolio', jenis, masa: Date.now(), ...o });
-  return { dir, t, x, trafik, log, push, minta, notif, tunggu, telefon, hash, cincang, pasang, tahan, e, dariRumah, buat, keadaan: (tel: { terima(): KeTelefon[] }) => tel.terima().filter((m): m is MesejKeadaan => m.t === 'keadaan').at(-1)! };
+  return { dir, t, x, trafik, log, push, minta, notif, otak, tunggu, telefon, hash, cincang, pasang, tahan, e, dariRumah, buat, keadaan: (tel: { terima(): KeTelefon[] }) => tel.terima().filter((m): m is MesejKeadaan => m.t === 'keadaan').at(-1)! };
 }
 const jawab = (id: string, o: object = {}) => ({ t: 'jawab' as const, id, buat: 'tak' as const, teks: '', pilih: [], ...o });
 
@@ -112,6 +112,7 @@ test('sesi terbuka: 10 jawapan terakhir boleh dibaca semula, dan hilang bila ses
   for (let i = 1; i <= 12; i++) { await jeda(2); s.e('prompt'); s.tahan({ peristiwa: 'Stop', alat: '', kunci: '', input: {}, teks: `Jawapan ${i}, kata laluan=rahsia123` }); s.e('siap', { teks: 'x' }); }
   await jeda(2); s.e('prompt'); const sesi = s.keadaan(tel).sesi!; assert.deepEqual(sesi.map((x) => [x.app, x.projek, x.tajuk, x.k, x.akhir > 0]), [['codex', 'portfolio', 'Baiki borang', 'fikir', true]], 'sesi web tiada dalam senarai');
   const ada = baca(sesi[0]!.id); assert.deepEqual([ada.length, ada[0]!.slice(0, 9), ada[9]!.slice(0, 10)], [10, 'Jawapan 3', 'Jawapan 12']); assert.ok(!ada.join().includes('rahsia123')); assert.equal(s.keadaan(tel).kad[0]!.sesi, sesi[0]!.id, 'kad tahu sesinya');
+  s.otak.masihBuka = () => false; s.t.kemaskini(Date.now() + 61_000); assert.deepEqual(s.keadaan(tel).sesi, [], 'tab ditutup: hilang di telefon juga'); s.otak.masihBuka = () => true; s.t.kemaskini(Date.now()); assert.equal(baca(sesi[0]!.id).length, 10, 'jawapannya tak dibuang selagi sesi itu hidup');
   assert.deepEqual(baca('x'.repeat(22)), []); s.notif['jawabTelefon'] = false; const n = s.trafik.length; s.t.kemaskini(Date.now()); assert.equal(s.trafik.length, n, 'tiada mesej baru kalau tiada yang berubah');
   s.e('tutup'); assert.deepEqual(s.keadaan(tel).sesi, []); s.t.kemaskini(Date.now() + 61_000); assert.deepEqual(baca(sesi[0]!.id), []);
   s.e('prompt', { sesi: 's2' }); s.tahan({ sesi: 's2', peristiwa: 'Stop', alat: '', kunci: '', input: {}, teks: 'Lagi' }); const id = s.keadaan(tel).sesi![0]!.id; assert.deepEqual(baca(id), ['Lagi']); s.t.putuskan(); s.tahan({ sesi: 's2', peristiwa: 'Stop', alat: '', kunci: '', input: {}, teks: 'Rahsia' });

@@ -136,6 +136,21 @@ test('permukaan yang diteka (Codex daemon) kekal ikut masa prompt dihantar', () 
   h('prompt', { app: 'codex', sesi: 'app', permukaan: 'terminal' }); assert.equal(o.terbuka().find((s) => s.sesi === 'codex:app')!.permukaan, 'terminal');
 });
 
+test('Sesi Aktif: hanya sesi yang user buka dan masih ada di laptop', () => {
+  const { o, h, kini } = mula(), ada = () => o.terbuka().map((s) => s.sesi.split(':')[1]), tab = new Set(['x', 'y']); let app = true;
+  h('buka', { sesi: 'kosong', pid: 1, tab: true }); assert.deepEqual(ada(), [], 'sesi kosong yang dihidupkan oleh VS Code'); assert.deepEqual(o.terbuka(true).length, 1); assert.ok(o.adaSesi());
+  h('buka', { sesi: 'lama', pid: 2, sambung: true }); assert.deepEqual(ada(), ['lama'], 'sesi lama yang dibuka semula'); h('prompt', { sesi: 'kosong', pid: 1, tab: true }); assert.deepEqual(ada(), ['kosong', 'lama'], 'muncul selepas prompt pertama');
+  o.masihBuka = (s) => (s.permukaan === 'desktop' ? app : !s.tab || tab.has(s.kod)); assert.deepEqual(ada(), ['lama'], 'tab dah bertukar kepada sesi lain'); assert.equal(o.keadaan(), 'FIKIR', 'AI yang masih bekerja tetap dikira');
+  h('prompt', { sesi: 'x', pid: 1, tab: true }); h('prompt', { sesi: 'x', pid: 3 }); tab.delete('x'); assert.ok(ada().includes('x'), 'sesi yang sama disambung di terminal: rekod tab tak terpakai');
+  h('prompt', { sesi: 'd', permukaan: 'desktop' }); assert.ok(ada().includes('d')); app = false; assert.ok(!ada().includes('d'), 'tetingkap app ditutup'); app = true; assert.ok(ada().includes('d'), 'tetingkap dibuka semula');
+  h('perlu_allow', { sesi: 'kosong', pid: 1, tab: true, kunci: 'k' }); assert.equal(o.bubble(kini())!.jenis, 'kebenaran', 'sesi yang tersorok masih boleh minta kebenaran');
+});
+test('Codex di luar terminal: disorok selepas 30 minit senyap, dan kembali bila digunakan', () => {
+  const { o, h, kini } = mula(), c = { app: 'codex', permukaan: 'desktop', pid: 9 } as const, lepas = () => o.sapu(kini() + TANPA_PID + 1, () => true);
+  h('prompt', c); lepas(); assert.equal(o.terbuka().length, 1, 'masih bekerja'); h('siap', c); o.sapu(kini() + 1000, () => true); assert.equal(o.terbuka().length, 1); lepas(); assert.equal(o.terbuka().length, 0);
+  h('prompt', c); assert.equal(o.terbuka().length, 1); h('siap', { ...c, sesi: 't', permukaan: 'terminal' }); lepas(); assert.ok(o.terbuka().some((s) => s.sesi === 'codex:t'), 'terminal ikut prosesnya sahaja');
+});
+
 test('bunyi dan notifikasi Windows: setiap notis sekali sahaja, ikut suis', () => {
   const { o, h, n } = mula(), jenis = () => o.baru().map((b) => `${b.sesi} ${b.jenis}`);
   h('prompt'); assert.deepEqual(jenis(), []); h('perlu_allow', { kunci: 'k' }); assert.deepEqual(jenis(), ['claude-code:a kebenaran']); h('perlu_allow', { kunci: 'k' }); assert.deepEqual(jenis(), []);

@@ -28,7 +28,7 @@ static class Hook {
     // Folder asal projek. `cwd` bertukar bila AI masuk ke folder lain, jadi nama projek dan carian tetingkap akan tersasar.
     string akar = sumber == "claude" ? Environment.GetEnvironmentVariable("CLAUDE_PROJECT_DIR") : null, cwd = (string.IsNullOrEmpty(akar) ? S(o, "cwd") : akar).TrimEnd('\\', '/'); if (cwd != "") p["projek"] = Potong(cwd.Substring(cwd.LastIndexOfAny(new[] { '\\', '/' }) + 1), 100);
     if (S(o, "agent_id") != "") p["agen"] = true;
-    uint pid; bool teka; p["permukaan"] = Permukaan(sumber, out pid, out teka); if (teka) p["teka"] = true; else if (pid != 0) p["pid"] = pid;
+    uint pid; bool teka, tab; p["permukaan"] = Permukaan(sumber, out pid, out teka, out tab); if (tab) p["tab"] = true; if (teka) p["teka"] = true; else if (pid != 0) p["pid"] = pid;
   }
 
   /// <summary>Hook jawapan: tahan sampai PixelMe membalas. Exit code 0 tanpa output, kecuali user benar-benar menjawab dari telefon atau menekan butang di laptop.</summary>
@@ -43,6 +43,8 @@ static class Hook {
     return kod == 200 ? 0 : 2;
   }
 
+  /// <summary>Konteks yang ditambah oleh app pada prompt. User tak menaipnya, jadi ia bukan tajuk.</summary>
+  static readonly Regex Konteks = new Regex(@"<(ide_\w+|browser_instruction|system-reminder)>[\s\S]*?</\1>");
   static bool Tanya(string alat) { return alat == "AskUserQuestion" || alat == "ExitPlanMode" || alat == "request_user_input"; }
   // Input AskUserQuestion berubah selepas dijawab, jadi hash tak boleh dipakai untuk alat ini.
   static string Kunci(string alat, IDictionary<string, object> masuk) { return Potong(Tanya(alat) ? alat : alat + ":" + Cincang(masuk), 200); }
@@ -50,8 +52,8 @@ static class Hook {
     var p = new Dictionary<string, object>(); string alat = S(o, "tool_name"); var masuk = D(o, "tool_input");
     bool tanya = Tanya(alat); if (alat != "") p["kunci"] = Kunci(alat, masuk);
     switch (S(o, "hook_event_name")) {
-      case "SessionStart": { string s = S(o, "source"); if (s != "startup" && s != "resume") return null; p["jenis"] = "buka"; Isi(p, "tajuk", S(o, "session_title"), 60); return p; }
-      case "UserPromptSubmit": { p["jenis"] = "prompt"; string t = S(o, "session_title"); Isi(p, "tajuk", t != "" ? t : Potong(Regex.Replace(S(o, "prompt"), @"\s+", " "), 40), 60); return p; }
+      case "SessionStart": { string s = S(o, "source"); if (s != "startup" && s != "resume") return null; p["jenis"] = "buka"; if (s == "resume") p["sambung"] = true; Isi(p, "tajuk", S(o, "session_title"), 60); return p; }
+      case "UserPromptSubmit": { p["jenis"] = "prompt"; string t = S(o, "session_title"); Isi(p, "tajuk", t != "" ? t : Potong(Regex.Replace(Konteks.Replace(S(o, "prompt"), " "), @"\s+", " ").Trim(), 40), 60); return p; }
       case "PreToolUse": p["jenis"] = tanya ? "perlu_jawapan" : "alat"; if (tanya) Isi(p, "teks", Soalan(masuk), 160); return p;
       case "PostToolUse": case "PostToolUseFailure": p["jenis"] = "alat_siap"; return p;
       case "PermissionRequest": p["jenis"] = tanya ? "perlu_jawapan" : "perlu_allow"; Isi(p, "teks", tanya ? Soalan(masuk) : Ringkas(masuk), 160); return p;
@@ -104,13 +106,16 @@ static class Hook {
     else b.Append(Convert.ToString(v, System.Globalization.CultureInfo.InvariantCulture));
   }
 
-  static string Permukaan(string sumber, out uint pid, out bool teka) {
-    pid = 0; teka = false; string hasil = "terminal", nama = sumber == "codex" ? "codex.exe" : "claude.exe";
+  /// <summary>`tab`: claude.exe dijalankan terus oleh VS Code, iaitu oleh extension. Dalam terminal VS Code, induknya ialah shell.</summary>
+  static string Permukaan(string sumber, out uint pid, out bool teka, out bool tab) {
+    pid = 0; teka = tab = false; uint sebelum = 0; string hasil = "terminal", nama = sumber == "codex" ? "codex.exe" : "claude.exe";
     foreach (var m in ProcessTree.Moyang((uint)Process.GetCurrentProcess().Id)) {
       string l = m.Value.ToLowerInvariant(), exe = l.Substring(l.LastIndexOf('\\') + 1);
       bool desktop = l.Contains("\\windowsapps\\") || l.Contains("\\anthropicclaude\\");
       if (pid == 0 && exe == nama && !(sumber == "claude" && desktop)) pid = m.Key;
       if (desktop && (exe == "claude.exe" || exe == "chatgpt.exe" || exe == "codex.exe")) return "desktop";
+      if (exe == "code.exe" && sumber == "claude" && pid != 0 && sebelum == pid) tab = true;
+      sebelum = m.Key;
       if (exe == "code.exe" || l.Contains("\\.vscode\\extensions\\")) hasil = "vscode";
       if (l.Contains("\\app-server-daemon\\")) { pid = 0; break; }
     }

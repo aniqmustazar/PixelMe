@@ -11,7 +11,7 @@ for (const d of ['dist', awam]) rmSync(d, { recursive: true, force: true }); for
 // esbuild mengingati folder semasa ia diimport, bukan selepas chdir.
 const biasa = { absWorkingDir: process.cwd(), bundle: true, target: 'chrome150', minify: !galeri, legalComments: 'none', logLevel: 'warning' };
 await Promise.all([
-  build({ ...biasa, entryPoints: ['src/main/main.ts'], outfile: 'dist/main.cjs', platform: 'node', format: 'cjs', external: ['electron'] }),
+  build({ ...biasa, entryPoints: ['src/main/main.ts'], outfile: 'dist/main.cjs', platform: 'node', format: 'cjs', target: 'node24', external: ['electron'] }), // node24: kalau tidak, 'node:sqlite' ditulis sebagai 'sqlite' dan app gagal bermula
   build({ ...biasa, entryPoints: ['src/preload.ts'], outfile: 'dist/preload.cjs', platform: 'node', format: 'cjs', external: ['electron'] }),
   build({ ...biasa, entryPoints: ['avatar', 'bubble', 'panel', 'widget', 'picture', ...(galeri ? ['gallery', 'iphone-mockups'] : [])].map((n) => `src/renderer/${n}.ts`), outdir: 'dist/ui', format: 'esm' }),
   build({ ...biasa, minify: true, entryPoints: ['src/renderer/diagram.ts'], outdir: 'dist/ui', format: 'esm' }), // Mermaid: dalam app laptop sahaja, tak pernah ke telefon

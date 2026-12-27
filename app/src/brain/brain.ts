@@ -9,6 +9,7 @@ interface Sesi {
   id: string; pautan: string; app: App; permukaan: Permukaan; projek: string; tajuk: string;
   aktif: 'FIKIR' | 'KERJA' | null; mula: number | null; akhir: number; akhirPeristiwa: number; pid: number;
   perlu: Map<string, Perlu>; selesai: Map<string, number>; tugas: Map<string, { tajuk: string; masa: number }>; latar: string[]; notis: Notis | null; ditutup: boolean;
+  /** Dah ada prompt. VS Code menghidupkan sesi kosong sendiri, dan itu bukan sesi yang user buka. */ guna: boolean; tab: boolean; /** Codex yang lama senyap. */ sepi: boolean;
 }
 export interface Rekod { sesi: string; app: App; permukaan: Permukaan; projek: string; tajuk: string; pautan: string; jenis: JenisBubble | 'kerja' | 'fikir'; kunci: string; masa: number; tempoh: number | null; isi: string }
 const SANDARAN = 'Notification';
@@ -20,6 +21,8 @@ export const TANPA_PID = 30 * 60_000;
 export class Otak {
   private sesi = new Map<string, Sesi>();
   private notif: () => Notifikasi;
+  /** Tab atau tetingkap sesi itu masih ada di laptop. Diisi oleh main, sebab otak tak menyentuh Windows. */
+  masihBuka: (s: { kod: string; app: App; permukaan: Permukaan; tab: boolean }) => boolean = () => true;
   constructor(notif: () => Notifikasi) { this.notif = notif; }
 
   terima(p: Peristiwa, kini: number): void {
@@ -27,10 +30,12 @@ export class Otak {
     let s = this.sesi.get(id);
     if (p.jenis === 'tutup') { if (s) this.tutup(s); return; }
     if (s?.ditutup) s = undefined; // sesi yang sama disambung semula
-    if (!s) this.sesi.set(id, s = { id, pautan: '', app: p.app, permukaan: p.permukaan, projek: '', tajuk: '', aktif: null, mula: null, akhir: 0, akhirPeristiwa: kini, pid: 0, perlu: new Map(), selesai: new Map(), tugas: new Map(), latar: [], notis: null, ditutup: false });
+    if (!s) this.sesi.set(id, s = { id, pautan: '', app: p.app, permukaan: p.permukaan, projek: '', tajuk: '', aktif: null, mula: null, akhir: 0, akhirPeristiwa: kini, pid: 0, perlu: new Map(), selesai: new Map(), tugas: new Map(), latar: [], notis: null, ditutup: false, guna: false, tab: false, sepi: false });
     // Tekaan "terminal" hanya bermaksud tiada app AI di depan pada saat itu, jadi ia tak menggantikan tempat yang dah diketahui.
     s.akhirPeristiwa = kini; if (!p.teka || (p.jenis === 'prompt' && p.permukaan !== 'terminal')) s.permukaan = p.permukaan;
-    if (p.pid) s.pid = p.pid;
+    if (p.pid) { s.pid = p.pid; s.tab = !!p.tab; }
+    if (p.jenis !== 'buka' || p.sambung) s.guna = true;
+    s.sepi = false;
     if (p.pautan) s.pautan = p.pautan;
     if (p.projek) s.projek = potong(p.projek, 40);
     if (p.tajuk && !p.jenis.startsWith('tugas')) s.tajuk = potong(tutupRahsia(p.tajuk), 60);
@@ -142,10 +147,10 @@ export class Otak {
 
   adaSesi(): boolean { return [...this.sesi.values()].some((s) => !s.ditutup); }
 
-  /** Sesi yang masih terbuka. Yang terakhir menerima prompt atau siap di atas, supaya susunan tak melompat semasa AI bekerja. */
-  terbuka(): { sesi: string; app: App; permukaan: Permukaan; projek: string; tajuk: string; pid: number; pautan: string; k: 'fikir' | 'kerja' | 'kebenaran' | 'jawapan' | 'rehat' }[] {
-    return [...this.sesi.values()].filter((s) => !s.ditutup).sort((a, b) => b.akhir - a.akhir)
-      .map((s) => ({ sesi: s.id, app: s.app, permukaan: s.permukaan, projek: s.projek, tajuk: s.tajuk, pid: s.pid, pautan: s.pautan, k: [...s.perlu.values()].at(-1)?.jenis ?? (s.aktif === 'FIKIR' ? 'fikir' : s.aktif ? 'kerja' : 'rehat') }));
+  /** Sesi yang user buka dan masih ada di laptop. `semua`: termasuk yang tersorok tetapi prosesnya masih hidup. Yang terakhir menerima prompt atau siap di atas, supaya susunan tak melompat semasa AI bekerja. */
+  terbuka(semua = false): { sesi: string; app: App; permukaan: Permukaan; projek: string; tajuk: string; pid: number; tab: boolean; k: 'fikir' | 'kerja' | 'kebenaran' | 'jawapan' | 'rehat' }[] {
+    return [...this.sesi.values()].filter((s) => !s.ditutup && (semua || (s.guna && !s.sepi && this.masihBuka({ kod: s.id.slice(s.app.length + 1), app: s.app, permukaan: s.permukaan, tab: s.tab })))).sort((a, b) => b.akhir - a.akhir)
+      .map((s) => ({ sesi: s.id, app: s.app, permukaan: s.permukaan, projek: s.projek, tajuk: s.tajuk, pid: s.pid, tab: s.tab, k: [...s.perlu.values()].at(-1)?.jenis ?? (s.aktif === 'FIKIR' ? 'fikir' : s.aktif ? 'kerja' : 'rehat') }));
   }
 
   /** Untuk telefon: semua perkara yang boleh jadi kad, tak kira suis notifikasi atau bubble mana yang sedang dipapar. */
@@ -159,9 +164,10 @@ export class Otak {
     });
   }
 
-  /** Buang sesi yang prosesnya dah mati, atau yang tiada PID dan senyap 30 minit. */
+  /** Buang sesi yang prosesnya dah mati, atau yang tiada PID dan senyap 30 minit. Codex di luar terminal kongsi satu proses yang hidup selepas perbualan ditutup, jadi ia hanya disorok sampai ada peristiwa baru. */
   sapu(kini: number, hidup: (pid: number) => boolean): void {
     for (const s of this.sesi.values()) if (s.pid ? !hidup(s.pid) : kini - s.akhirPeristiwa > TANPA_PID) this.tutup(s);
+      else s.sepi = s.app === 'codex' && s.permukaan !== 'terminal' && !s.aktif && !s.perlu.size && kini - s.akhirPeristiwa > TANPA_PID;
   }
 
   /** Notis lama tak relevan lagi bila avatar muncul semula. */

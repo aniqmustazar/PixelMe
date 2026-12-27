@@ -29,6 +29,10 @@ export interface Peristiwa {
   agen?: boolean;
   /** `permukaan` hanya tekaan. Tekaan semasa user menghantar prompt dikekalkan. */
   teka?: boolean;
+  /** Hanya pada `buka`: sesi lama yang dibuka semula, jadi ia bukan sesi kosong. */
+  sambung?: boolean;
+  /** Dijalankan oleh extension Claude dalam VS Code, bukan dalam terminalnya. Hanya sesi ini ada dalam rekod tab VS Code. */
+  tab?: boolean;
   /** Hanya pada `siap`: kerja latar yang masih jalan. */
   latar?: string[];
   /** Hanya web: alamat perbualan, tanpa query. */

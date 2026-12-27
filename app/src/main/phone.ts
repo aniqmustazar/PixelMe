@@ -120,7 +120,7 @@ export class Telefon {
     const { senarai } = this.simpananSesi(`${p.app}:${p.sesi}`); senarai.push({ masa: p.masa, teks, folder: p.folder }); if (senarai.length > HAD_BALASAN) senarai.shift();
   }
   private sesi(kini: number): SesiTelefon[] {
-    const terbuka = this.o.otak.terbuka().filter((s) => s.app === 'claude-code' || s.app === 'codex'), ada = new Set(terbuka.map((s) => s.sesi)); for (const p of this.o.tunggu.semua()) ada.add(`${p[1].app}:${p[1].sesi}`);
+    const terbuka = this.o.otak.terbuka().filter((s) => s.app === 'claude-code' || s.app === 'codex'), ada = new Set(this.o.otak.terbuka(true).map((s) => s.sesi)); for (const p of this.o.tunggu.semua()) ada.add(`${p[1].app}:${p[1].sesi}`);
     // Jawapan boleh sampai sesaat sebelum peristiwa status sesi yang sama.
     for (const [k, x] of this.balasan) if (!ada.has(k) && kini - (x.senarai.at(-1)?.masa ?? 0) > 60_000) this.balasan.delete(k);
     return terbuka.slice(0, 20).map((s) => { const x = this.simpananSesi(s.sesi); return { id: x.id, app: s.app, tempat: tempat(s.app, s.permukaan), projek: s.projek, tajuk: s.tajuk, k: s.k, akhir: x.senarai.at(-1)?.masa ?? 0 }; });

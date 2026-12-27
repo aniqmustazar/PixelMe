@@ -21,6 +21,7 @@ import { mulaPelayan } from './server.ts';
 import { qr } from './qr.ts';
 import { Telefon } from './phone.ts';
 import { bacaTetapan, simpanTetapan, tulisAtom } from './settings.ts';
+import { tabClaude } from './vscode-tabs.ts';
 import { barisSesi, dahDijawab, ringkas, Tunggu, untukBubble, type Permintaan } from './pending-requests.ts';
 
 const data = M as unknown as DataSprite;
@@ -97,7 +98,7 @@ async function mula(): Promise<void> {
   else if (!tetapan.munculSendiri) return berhenti();
   mulaSensor(); kursor();
   setInterval(kemaskini, 1000);
-  setInterval(() => { otak.sapu(Date.now(), hidup); if (!nampak && !tetapan.munculSendiri && !otak.adaSesi()) berhenti(); }, 5000);
+  setInterval(() => { semakBuka(); if (!nampak && !tetapan.munculSendiri && !otak.adaSesi()) berhenti(); }, 5000);
   mulaTelefon();
 }
 function hidup(pid: number): boolean { try { process.kill(pid, 0); return true; } catch (e) { return (e as NodeJS.ErrnoException).code === 'EPERM'; } }
@@ -108,6 +109,7 @@ const chat = new ChatDesktop((p) => terima(p));
 function terima(p: Peristiwa): void {
   if (p.app === 'codex' && p.permukaan === 'desktop' && (!p.teka || p.jenis === 'prompt')) chat.codex(Date.now());
   log(`${p.app} ${p.permukaan} ${p.jenis}`);
+  if (p.jenis === 'buka' || p.jenis === 'prompt') tab = tabClaude(REKOD_VSCODE);
   otak.terima(p, Date.now());
   selesai = p.jenis === 'siap' || p.jenis === 'ralat';
   if (p.jenis === 'buka' && tetapan.munculSendiri) muncul(`buka ${p.app}`);
@@ -130,10 +132,22 @@ function umumkan(): void {
 // ---------- Sesi Aktif ----------
 let nomborSuruh = 0, hwndDepan = ''; const balasSensor = new Map<string, (x: string[]) => void>();
 /** Arahan kepada sensor. `cari` dan `buka` dibalas dengan [hwnd, tepat]. ['0', '0']: tiada tetingkap, atau sensor tak menjawab dalam 3 saat. */
-function suruh(buat: 'cari' | 'buka' | 'bunyi', o: object, siap?: (x: string[]) => void): void {
+function suruh(buat: 'cari' | 'buka' | 'bunyi', o: object, siap?: (x: string[], lewat?: true) => void): void {
   const no = String(++nomborSuruh);
-  if (siap) { const t = setTimeout(() => balas(['0', '0']), 3000), balas = (x: string[]) => { clearTimeout(t); balasSensor.delete(no); siap(x); }; balasSensor.set(no, balas); }
+  if (siap) { const t = setTimeout(() => balas(['0', '0'], true), 3000), balas = (x: string[], lewat?: true) => { clearTimeout(t); balasSensor.delete(no); siap(x, lewat); }; balasSensor.set(no, balas); }
   sensor?.stdin?.write(`${JSON.stringify({ buat, no, ...o })}\n`);
+}
+const REKOD_VSCODE = argumen('vscode') ?? join(app.getPath('appData'), 'Code', 'User', 'workspaceStorage'); // --vscode: rekod VS Code ujian. Pautan tak dihantar, sebab Windows memberinya kepada VS Code sebenar user
+/** Sesi yang sedang ditunjuk dalam VS Code. Null: tak tahu, jadi tiada yang disorok. */
+let tab: Set<string> | null = null;
+/** App desktop yang tetingkapnya dah ditutup, walaupun ia masih hidup di belakang. */
+const tanpaTetingkap = new Set<string>(), appDesktop = (a: string) => (a.startsWith('claude') ? 'claude-code' : 'codex');
+otak.masihBuka = (s) => (s.permukaan === 'desktop' ? !tanpaTetingkap.has(appDesktop(s.app)) : !s.tab || !tab || tab.has(s.kod));
+/** Semak semula sesi mana yang masih terbuka: proses, tab VS Code, dan tetingkap app desktop. */
+function semakBuka(): void {
+  otak.sapu(Date.now(), hidup); tab = tabClaude(REKOD_VSCODE);
+  for (const a of new Set(otak.terbuka(true).filter((s) => s.permukaan === 'desktop').map((s) => appDesktop(s.app))))
+    suruh('cari', { app: a, permukaan: 'desktop', pid: 0, projek: '' }, ([h], lewat) => { if (!lewat) tanpaTetingkap[h === '0' ? 'add' : 'delete'](a); });
 }
 /** Tetingkap setiap permintaan yang ditahan. Kosong: masih dicari. */
 const tetingkapSesi = new WeakMap<Permintaan, string>();
@@ -142,15 +156,15 @@ function diDepan(p: Permintaan): boolean {
   const h = tetingkapSesi.get(p); if (h !== undefined) return h === '0' || h === hwndDepan;
   tetingkapSesi.set(p, ''); suruh('cari', { app: p.app, permukaan: p.permukaan, pid: p.pid, projek: p.projek }, ([h, tepat]) => { tetingkapSesi.set(p, tepat === '1' ? h! : '0'); tunggu.semak(Date.now()); }); return false;
 }
-/** Naikkan tetingkap sesi itu ke depan. Dalam VS Code, buka juga tab sesi itu. */
+/** Pergi ke sesi yang memang terbuka. Tiada jalan di sini yang membuka sesi lain, sesi kosong atau tab browser baru. */
 function bukaSesi(id: string): void {
-  const s = otak.terbuka().find((x) => x.sesi === id); if (!s) return;
+  semakBuka(); const s = otak.terbuka().find((x) => x.sesi === id); if (!s) { log('sesi dah ditutup'); return kemaskini(); }
   suruh('buka', { app: s.app, permukaan: s.permukaan, pid: s.pid, projek: s.projek, tajuk: s.tajuk }, ([h, tepat]) => {
-    log(`sesi dibuka: ${s.app} ${s.permukaan} ${h === '0' ? 'tiada tetingkap' : tepat === '1' ? 'tepat' : 'tetingkap'}`);
     const kod = id.slice(s.app.length + 1);
-    if (s.permukaan === 'web') { if (h === '0' && /^https:\/\/(claude\.ai|chatgpt\.com)\//.test(s.pautan)) void shell.openExternal(s.pautan); }
-    // Pautan ini dibuka oleh tetingkap VS Code yang di depan. Kalau tetingkapnya tak pasti, sesi itu boleh terbuka dua kali, jadi jangan hantar.
-    else if (s.permukaan === 'vscode' && tepat === '1' && /^[\w-]{8,100}$/.test(kod)) void shell.openExternal(s.app === 'codex' ? `vscode://openai.chatgpt/local/${kod}` : `vscode://anthropic.claude-code/open?session=${kod}`);
+    // Pautan ini menukar isi tab atau membuka sesi baru kalau sesi itu tak sedang ditunjuk, jadi hantar hanya bila rekod VS Code mengesahkannya dan tetingkapnya tepat. Codex tiada rekod.
+    const ketab = s.tab && tepat === '1' && !!tab?.has(kod) && /^[\w-]{8,100}$/.test(kod);
+    log(`sesi dibuka: ${s.app} ${s.permukaan} ${h === '0' ? 'tiada tetingkap' : tepat === '1' ? 'tepat' : 'tetingkap'}${ketab ? ' tab' : ''}`);
+    if (ketab && !argumen('vscode')) void shell.openExternal(`vscode://anthropic.claude-code/open?session=${kod}`);
   });
 }
 /** Bila butang Benarkan di bubble dan panel terakhir bertukar tempat atau isi. */
@@ -332,6 +346,7 @@ function dataPanel(jenis: DataPanel['jenis']): DataPanel {
     : jenis === 'senarai' ? { jenis, senarai: otak.senarai(Date.now()) } : jenis === 'telefon' ? { jenis, telefon: panelTelefon() } : jenis === 'sesi' ? { jenis, sesi: barisSesi(otak.terbuka(), tunggu.semua()) } : { jenis, tetapan: { notifikasi: tetapan.notifikasi, munculSendiri: tetapan.munculSendiri } };
 }
 function bukaPanel(jenis: DataPanel['jenis']): void {
+  if (jenis === 'sesi') semakBuka();
   const d = dataPanel(jenis);
   if (!wPanel) { wPanel = cipta('panel'); wPanel.on('blur', () => setTimeout(() => { if (wPanel && !wPanel.isDestroyed() && !wPanel.isFocused()) tutupPanel(); }, 50)); }
   if (panel) tutupPanel();

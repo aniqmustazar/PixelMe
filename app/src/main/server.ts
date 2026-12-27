@@ -28,6 +28,8 @@ export function semakPeristiwa(j: unknown, kini: number): Peristiwa | null {
   if (pautan) p.pautan = pautan;
   if (o['agen'] === true) p.agen = true;
   if (o['teka'] === true) p.teka = true;
+  if (o['sambung'] === true) p.sambung = true;
+  if (o['tab'] === true) p.tab = true;
   if (Array.isArray(o['latar'])) p.latar = o['latar'].slice(0, 50).flatMap((x) => teks(x, 160) ?? []);
   return p;
 }
